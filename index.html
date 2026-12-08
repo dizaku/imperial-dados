@@ -1,12 +1,12 @@
 <!DOCTYPE html>
-<html lang="pt-BR" class="dark">
+<html lang="pt-BR">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-  <meta name="theme-color" content="#0D0D0D" />
+  <meta name="theme-color" content="#D5D8DC" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
-  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
   <meta name="apple-mobile-web-app-title" content="Imperial" />
   <title>Imperial Barbearia — Gestão</title>
   <!-- Tailwind CSS -->
@@ -29,21 +29,22 @@
             mono: ['JetBrains Mono', 'monospace'],
           },
           colors: {
-            obsidian: '#0D0D0D',
-            charcoal: '#161616',
-            graphite: '#1F1F1F',
-            stroke: '#282828',
-            silver: '#F2F2F2',
-            muted: '#9E9E9E',
+            // Cores controladas por variáveis CSS (veja :root abaixo) — fácil de ajustar o tom do cinza
+            obsidian: 'rgb(var(--c-bg) / <alpha-value>)',       // fundo geral da tela
+            charcoal: 'rgb(var(--c-card) / <alpha-value>)',     // cartões / painéis
+            graphite: 'rgb(var(--c-soft) / <alpha-value>)',     // botões secundários / chips
+            stroke:   'rgb(var(--c-line) / <alpha-value>)',     // bordas
+            silver:   'rgb(var(--c-text) / <alpha-value>)',     // texto principal
+            muted:    'rgb(var(--c-muted) / <alpha-value>)',    // texto secundário
             imperial: {
               DEFAULT: '#8B151B',
               hover: '#A61C23',
-              soft: 'rgba(139, 21, 27, 0.16)',
+              soft: 'rgba(139, 21, 27, 0.10)',
             },
             olive: {
               DEFAULT: '#3D4F2F',
-              light: '#6F8A59',
-              soft: 'rgba(61, 79, 47, 0.22)',
+              light: '#4F6B3B',
+              soft: 'rgba(61, 79, 47, 0.14)',
             }
           }
         }
@@ -51,23 +52,33 @@
     }
   </script>
   <style>
+    /* ---------- Tema: cinza claro (ajuste os tons aqui, são 'R G B') ---------- */
+    :root {
+      --c-bg:    213 216 220;  /* fundo da tela  #D5D8DC */
+      --c-card:  241 243 245;  /* cartões        #F1F3F5 */
+      --c-soft:  226 229 233;  /* chips/botões   #E2E5E9 */
+      --c-line:  190 195 202;  /* bordas         #BEC3CA */
+      --c-text:  24 26 29;     /* texto          #181A1D */
+      --c-muted: 94 99 107;    /* texto fraco    #5E636B */
+      color-scheme: light;
+    }
     body {
-      background-color: #0D0D0D;
-      color: #F2F2F2;
+      background-color: rgb(var(--c-bg));
+      color: rgb(var(--c-text));
     }
     ::-webkit-scrollbar {
       width: 5px;
       height: 5px;
     }
     ::-webkit-scrollbar-track {
-      background: #0D0D0D;
+      background: rgb(var(--c-bg));
     }
     ::-webkit-scrollbar-thumb {
-      background: #282828;
+      background: rgb(var(--c-line));
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: #3D3D3D;
+      background: #9AA0A8;
     }
 
     /* ---------- Adaptação mobile / app ---------- */
@@ -112,6 +123,14 @@
 </head>
 <body class="bg-obsidian text-silver min-h-screen flex flex-col antialiased selection:bg-imperial selection:text-white">
 
+  <!-- Modal do Estoque (bottom sheet no celular) -->
+  <div id="stock-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-sm p-0 sm:p-4">
+    <div id="stock-sheet" class="sheet-anim bg-charcoal border border-stroke rounded-t-3xl sm:rounded-2xl w-full max-w-none sm:max-w-md max-h-[90vh] overflow-y-auto p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl">
+      <div class="sm:hidden mx-auto mb-4 h-1 w-10 rounded-full bg-stroke"></div>
+      <div id="stock-modal-body"></div>
+    </div>
+  </div>
+
   <!-- Toast discreto -->
   <div id="toast-container" class="fixed bottom-[calc(84px+env(safe-area-inset-bottom))] sm:bottom-6 left-4 right-4 sm:left-auto sm:right-6 z-50 flex flex-col items-stretch sm:items-end gap-2 pointer-events-none"></div>
 
@@ -123,13 +142,13 @@
   </div>
 
   <!-- Modal de Confirmação (vira bottom sheet no celular; arraste para baixo para fechar) -->
-  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/75 backdrop-blur-sm p-0 sm:p-4">
+  <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-end sm:items-center justify-center bg-black/45 backdrop-blur-sm p-0 sm:p-4">
     <div id="confirm-sheet" class="sheet-anim bg-charcoal border border-stroke rounded-t-3xl sm:rounded-2xl max-w-none sm:max-w-sm w-full p-6 pb-[calc(1.5rem+env(safe-area-inset-bottom))] sm:pb-6 shadow-2xl">
       <div class="sm:hidden mx-auto mb-4 h-1 w-10 rounded-full bg-stroke"></div>
       <h3 id="confirm-title" class="text-base font-semibold text-silver mb-1.5">Confirmar Ação</h3>
       <p id="confirm-message" class="text-xs text-muted leading-relaxed mb-6">Tem certeza que deseja continuar?</p>
       <div class="flex justify-end gap-2.5">
-        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-graphite hover:bg-neutral-800 text-muted hover:text-silver text-xs font-medium transition">Cancelar</button>
+        <button id="confirm-cancel-btn" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-muted hover:text-silver text-xs font-medium transition">Cancelar</button>
         <button id="confirm-ok-btn" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">Confirmar</button>
       </div>
     </div>
@@ -141,15 +160,8 @@
       <div class="flex flex-row items-center justify-between py-3 sm:py-3.5 gap-3">
         <!-- Identidade Visual da Logo -->
         <div class="flex items-center gap-3.5">
-          <div class="w-10 h-10 rounded-xl bg-charcoal border border-stroke flex items-center justify-center shrink-0">
-            <!-- Coroa Minimalista em Prata e Bordô -->
-            <svg class="w-6 h-6" viewBox="0 0 32 32" fill="none">
-              <path d="M5 22L3.5 11L10.5 15.5L16 8L21.5 15.5L28.5 11L27 22H5Z" fill="#8B151B" stroke="#D4D4D4" stroke-width="1.6" stroke-linejoin="round"/>
-              <path d="M6 25H26" stroke="#D4D4D4" stroke-width="1.8" stroke-linecap="round"/>
-              <circle cx="16" cy="5.5" r="1.3" fill="#D4D4D4"/>
-              <circle cx="3.5" cy="9.5" r="1.1" fill="#D4D4D4"/>
-              <circle cx="28.5" cy="9.5" r="1.1" fill="#D4D4D4"/>
-            </svg>
+          <div class="w-11 h-11 rounded-xl bg-black border border-stroke overflow-hidden shrink-0 shadow-sm">
+            <img id="brand-logo" src="data:image/jpeg;base64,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" alt="Logo Imperial Barbearia" class="w-full h-full object-cover" width="44" height="44" />
           </div>
           <div>
             <h1 class="font-serif text-base sm:text-lg font-bold tracking-[0.14em] text-silver leading-none">IMPERIAL</h1>
@@ -175,8 +187,11 @@
           <button onclick="switchTab('tab-dashboard')" id="nav-tab-dashboard" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
             3. Dashboard
           </button>
+          <button onclick="switchTab('tab-stock')" id="nav-tab-stock" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
+            4. Estoque<span id="stock-badge-top" class="hidden ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold align-middle inline-flex items-center justify-center"></span>
+          </button>
           <button onclick="switchTab('tab-config')" id="nav-tab-config" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
-            4. Config
+            5. Config
           </button>
         </nav>
         </div>
@@ -186,7 +201,7 @@
 
   <!-- Barra de navegação inferior (celular) -->
   <nav id="bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-md border-t border-stroke" aria-label="Navegação Principal">
-    <div class="grid grid-cols-4 px-2 pt-1.5 pb-1.5">
+    <div class="grid grid-cols-5 px-1 pt-1.5 pb-1.5">
       <button onclick="switchTab('tab-menu')" id="bnav-tab-menu" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
         <span class="bnav-pill w-14 h-7 rounded-full flex items-center justify-center">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
@@ -204,6 +219,13 @@
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M21 12A9 9 0 1112 3v9h9z"/></svg>
         </span>
         <span class="text-[10px] font-medium">Resultados</span>
+      </button>
+      <button onclick="switchTab('tab-stock')" id="bnav-tab-stock" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
+        <span class="bnav-pill relative w-14 h-7 rounded-full flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4"/></svg>
+          <span id="stock-badge-bottom" class="hidden absolute -top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center"></span>
+        </span>
+        <span class="text-[10px] font-medium">Estoque</span>
       </button>
       <button onclick="switchTab('tab-config')" id="bnav-tab-config" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
         <span class="bnav-pill w-14 h-7 rounded-full flex items-center justify-center">
@@ -228,7 +250,7 @@
           <p class="text-xs text-muted mt-0.5">Preencha os dados para registrar na agenda.</p>
         </div>
         <div class="flex items-center gap-3">
-          <span id="editing-indicator" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-imperial-soft text-red-300 border border-imperial/40">Editando registro</span>
+          <span id="editing-indicator" class="hidden text-[11px] px-2.5 py-1 rounded-full bg-imperial-soft text-imperial border border-imperial/40">Editando registro</span>
           <button type="button" onclick="resetMenuForm()" class="text-xs text-muted hover:text-silver transition">
             Limpar
           </button>
@@ -238,7 +260,7 @@
       <!-- Aviso discreto apenas se o catálogo ainda não tiver nada -->
       <div id="empty-catalog-hint" class="hidden bg-charcoal border border-stroke rounded-2xl p-4 flex items-center justify-between gap-4">
         <p class="text-xs text-muted">Nenhum serviço ou pagamento cadastrado ainda.</p>
-        <button type="button" onclick="switchTab('tab-config')" class="text-xs font-semibold text-silver underline hover:text-white whitespace-nowrap">
+        <button type="button" onclick="switchTab('tab-config')" class="text-xs font-semibold text-silver underline hover:text-imperial whitespace-nowrap">
           Cadastrar em Config →
         </button>
       </div>
@@ -282,11 +304,11 @@
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
               <label class="block text-xs text-muted mb-1.5">Nome do Cliente</label>
-              <input type="text" id="form-name" required placeholder="Nome completo ou apelido" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <input type="text" id="form-name" required placeholder="Nome completo ou apelido" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
             <div>
-              <label class="block text-xs text-muted mb-1.5">Contato <span class="text-neutral-600">(opcional)</span></label>
-              <input type="text" id="form-contact" placeholder="(00) 00000-0000" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <label class="block text-xs text-muted mb-1.5">Contato <span class="text-neutral-500">(opcional)</span></label>
+              <input type="text" id="form-contact" placeholder="(00) 00000-0000" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
           </div>
         </div>
@@ -311,7 +333,7 @@
         <div class="p-6">
           <button type="button" onclick="toggleExtrasAccordion()" class="w-full flex items-center justify-between text-left group">
             <div class="flex items-center gap-2">
-              <span class="text-xs font-medium text-silver group-hover:text-white transition">+ Adicionar Serviços Extras ou Produtos</span>
+              <span class="text-xs font-medium text-silver group-hover:text-imperial transition">+ Adicionar Serviços Extras ou Produtos</span>
               <span id="extras-products-badge" class="hidden text-[10px] px-2 py-0.5 rounded-full bg-graphite text-muted border border-stroke"></span>
             </div>
             <svg id="accordion-chevron" class="w-4 h-4 text-muted transition-transform duration-200" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -364,20 +386,14 @@
     <!-- ===================================================================== -->
     <!-- PÁGINA 2: AGENDA E CONTROLE                                           -->
     <!-- ===================================================================== -->
-    <section id="tab-agenda" class="tab-content hidden space-y-6">
-      
-      <!-- Topo Limpo: Filtro de Período + Data + Resumo -->
-      <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+    <section id="tab-agenda" class="tab-content hidden space-y-5">
+
+      <!-- Topo: modo de visualização + navegação -->
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
         <div class="flex items-center gap-1 bg-charcoal p-1 rounded-xl border border-stroke self-start">
-          <button onclick="setAgendaFilter('daily')" id="filter-daily" class="agenda-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
-            Diário
-          </button>
-          <button onclick="setAgendaFilter('weekly')" id="filter-weekly" class="agenda-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
-            Semana
-          </button>
-          <button onclick="setAgendaFilter('monthly')" id="filter-monthly" class="agenda-filter-btn px-3.5 py-1.5 rounded-lg text-xs font-medium transition">
-            Mês
-          </button>
+          <button onclick="setAgendaFilter('monthly')" id="filter-monthly" class="agenda-filter-btn px-4 py-1.5 rounded-lg text-xs font-medium transition">Mês</button>
+          <button onclick="setAgendaFilter('weekly')" id="filter-weekly" class="agenda-filter-btn px-4 py-1.5 rounded-lg text-xs font-medium transition">Semana</button>
+          <button onclick="setAgendaFilter('daily')" id="filter-daily" class="agenda-filter-btn px-4 py-1.5 rounded-lg text-xs font-medium transition">Dia</button>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
@@ -388,82 +404,92 @@
           <button onclick="shiftAgendaDate(1)" class="p-2 rounded-xl bg-charcoal hover:bg-graphite border border-stroke text-muted hover:text-silver transition" title="Próximo">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
           </button>
-          <button onclick="setAgendaToday()" class="px-3 py-2 rounded-xl bg-charcoal hover:bg-graphite border border-stroke text-xs text-muted hover:text-silver transition">
-            Hoje
-          </button>
+          <button onclick="setAgendaToday()" class="px-3 py-2 rounded-xl bg-charcoal hover:bg-graphite border border-stroke text-xs text-muted hover:text-silver transition">Hoje</button>
         </div>
       </div>
 
-      <!-- Grade Principal: Tabela (Esquerda) + Horários Disponíveis (Direita) -->
       <div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
-        
-        <!-- Tabela Principal -->
-        <div class="order-2 lg:order-1 lg:col-span-9 bg-charcoal border border-stroke rounded-2xl overflow-hidden">
-          <div class="px-5 py-4 border-b border-stroke flex flex-wrap items-center justify-between gap-2">
-            <div>
-              <h2 id="agenda-period-title" class="text-sm font-semibold text-silver">Registros do Dia</h2>
-              <p id="agenda-period-subtitle" class="text-xs text-muted mt-0.5"></p>
+
+        <div class="lg:col-span-9 space-y-6 min-w-0">
+
+          <!-- CALENDÁRIO (mês / semana / dia) -->
+          <div class="bg-charcoal border border-stroke rounded-2xl overflow-hidden">
+            <div class="px-4 sm:px-5 py-4 border-b border-stroke flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 id="agenda-period-title" class="text-base font-semibold text-silver">Calendário</h2>
+                <p id="agenda-period-subtitle" class="text-xs text-muted mt-0.5"></p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span id="agenda-count-label" class="text-muted">0 atendimentos</span>
+                <span class="text-stroke">•</span>
+                <span id="agenda-total-label" class="font-semibold text-silver">R$ 0,00</span>
+              </div>
             </div>
-            <div class="flex items-center gap-3 text-xs">
-              <span id="agenda-count-label" class="text-muted">0 atendimentos</span>
-              <span class="text-stroke">•</span>
-              <span id="agenda-total-label" class="font-semibold text-silver">R$ 0,00</span>
-            </div>
+            <div id="agenda-calendar" data-hscroll class="overflow-x-auto"></div>
+            <div id="agenda-legend" class="px-4 sm:px-5 py-3 border-t border-stroke flex flex-wrap gap-x-4 gap-y-1.5 text-[11px] text-muted"></div>
           </div>
 
-          <!-- Celular: cards com "arrastar para o lado" (Editar / Excluir) -->
-          <div id="agenda-cards" class="md:hidden p-3 space-y-2.5"></div>
+          <!-- DETALHES DO DIA SELECIONADO -->
+          <div id="agenda-day-card" class="bg-charcoal border border-stroke rounded-2xl overflow-hidden scroll-mt-20">
+            <div class="px-4 sm:px-5 py-4 border-b border-stroke flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h3 id="agenda-day-title" class="text-sm font-semibold text-silver">Atendimentos do dia</h3>
+                <p class="text-xs text-muted mt-0.5">Toque em um dia do calendário para ver os detalhes aqui.</p>
+              </div>
+              <div class="flex items-center gap-3 text-xs">
+                <span id="agenda-day-count-label" class="text-muted">0 atendimentos</span>
+                <span class="text-stroke">•</span>
+                <span id="agenda-day-total-label" class="font-semibold text-silver">R$ 0,00</span>
+              </div>
+            </div>
 
-          <div class="hidden md:block overflow-x-auto">
-            <table class="w-full text-left border-collapse">
-              <thead>
-                <tr class="border-b border-stroke text-[11px] font-medium text-muted bg-obsidian/40">
-                  <th class="py-3 px-4">Data</th>
-                  <th class="py-3 px-4">Horário</th>
-                  <th class="py-3 px-4">Nome</th>
-                  <th class="py-3 px-4">Serviço/Produto</th>
-                  <th class="py-3 px-4">Serviço Extra</th>
-                  <th class="py-3 px-4">Produtos</th>
-                  <th class="py-3 px-4">Contato</th>
-                  <th class="py-3 px-4">Valor</th>
-                  <th class="py-3 px-4">Pagamento</th>
-                  <th class="py-3 px-4 text-right">Ações</th>
-                </tr>
-              </thead>
-              <tbody id="agenda-table-body" class="divide-y divide-stroke/60 text-xs">
-              </tbody>
-            </table>
+            <!-- Celular: cards com "arrastar para o lado" (Editar / Excluir) -->
+            <div id="agenda-cards" class="md:hidden p-3 space-y-2.5"></div>
+
+            <div class="hidden md:block overflow-x-auto">
+              <table class="w-full text-left border-collapse">
+                <thead>
+                  <tr class="border-b border-stroke text-[11px] font-medium text-muted bg-obsidian/40">
+                    <th class="py-3 px-4">Horário</th>
+                    <th class="py-3 px-4">Nome</th>
+                    <th class="py-3 px-4">Serviço/Produto</th>
+                    <th class="py-3 px-4">Serviço Extra</th>
+                    <th class="py-3 px-4">Produtos</th>
+                    <th class="py-3 px-4">Contato</th>
+                    <th class="py-3 px-4">Valor</th>
+                    <th class="py-3 px-4">Pagamento</th>
+                    <th class="py-3 px-4 text-right">Ações</th>
+                  </tr>
+                </thead>
+                <tbody id="agenda-table-body" class="divide-y divide-stroke/60 text-xs"></tbody>
+              </table>
+            </div>
           </div>
         </div>
 
         <!-- Painel Lateral Enxuto: Horários Disponíveis -->
-        <div class="order-1 lg:order-2 lg:col-span-3 bg-charcoal border border-stroke rounded-2xl p-5 space-y-4">
+        <div class="lg:col-span-3 bg-charcoal border border-stroke rounded-2xl p-5 space-y-4">
           <div class="flex items-center justify-between">
             <div>
               <h3 class="text-xs font-semibold text-silver">Horários Disponíveis</h3>
               <p id="available-slots-date-label" class="text-[11px] text-muted mt-0.5"></p>
             </div>
-            <button type="button" onclick="toggleAgendaSlotManager()" class="text-[11px] font-medium text-silver hover:text-white bg-graphite hover:bg-neutral-800 border border-stroke px-2.5 py-1 rounded-lg transition">
+            <button type="button" onclick="toggleAgendaSlotManager()" class="text-[11px] font-medium text-silver hover:text-imperial bg-graphite hover:bg-stroke/70 border border-stroke px-2.5 py-1 rounded-lg transition">
               + Gerenciar
             </button>
           </div>
 
-          <!-- Popover / Expansível Discreto para Cadastrar Horários -->
           <div id="agenda-slot-manager" class="hidden bg-obsidian border border-stroke rounded-xl p-3 space-y-2.5">
             <form onsubmit="addTimeSlotFromAgenda(event)" class="flex gap-2">
               <input type="time" id="agenda-new-slot-input" required class="flex-1 bg-charcoal border border-stroke rounded-lg px-2.5 py-1.5 text-xs text-silver focus:outline-none focus:border-neutral-500" />
-              <button type="submit" class="px-3 py-1.5 rounded-lg bg-imperial hover:bg-imperial-hover text-white font-medium text-xs transition">
-                Add
-              </button>
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-imperial hover:bg-imperial-hover text-white font-medium text-xs transition">Add</button>
             </form>
             <button type="button" onclick="generateDefaultSlotsQuick()" class="w-full text-[11px] text-muted hover:text-silver underline text-left transition">
               Gerar grade padrão (09:00 às 19:00)
             </button>
           </div>
 
-          <!-- Lista de Horários Livres -->
-          <div id="agenda-available-slots" data-hscroll class="flex lg:grid lg:grid-cols-1 gap-1.5 overflow-x-auto lg:overflow-x-visible lg:max-h-[380px] lg:overflow-y-auto pb-1 lg:pb-0 pr-0.5 no-scrollbar snap-x">
-          </div>
+          <div id="agenda-available-slots" data-hscroll class="flex lg:grid lg:grid-cols-1 gap-1.5 overflow-x-auto lg:overflow-x-visible lg:max-h-[380px] lg:overflow-y-auto pb-1 lg:pb-0 pr-0.5 no-scrollbar snap-x"></div>
         </div>
 
       </div>
@@ -565,10 +591,87 @@
         </div>
 
       </div>
+
+      <!-- Comparação entre meses (histórico) -->
+      <div class="bg-charcoal border border-stroke rounded-2xl p-6 space-y-6">
+        <div class="flex flex-col md:flex-row md:items-end justify-between gap-4">
+          <div>
+            <h3 class="text-xs font-semibold uppercase tracking-wider text-silver">Comparar meses</h3>
+            <p class="text-[11px] text-muted mt-0.5">Todos os meses ficam guardados automaticamente. Escolha dois para comparar.</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <select id="dash-cmp-a" onchange="onCompareChange()" class="flex-1 min-w-0 bg-obsidian border border-stroke rounded-xl px-3 py-2 text-xs font-medium text-silver focus:outline-none focus:border-neutral-500"></select>
+            <span class="text-[11px] text-muted">vs</span>
+            <select id="dash-cmp-b" onchange="onCompareChange()" class="flex-1 min-w-0 bg-obsidian border border-stroke rounded-xl px-3 py-2 text-xs font-medium text-silver focus:outline-none focus:border-neutral-500"></select>
+          </div>
+        </div>
+
+        <div id="dash-cmp-table" class="overflow-x-auto"></div>
+
+        <div>
+          <div class="flex items-center justify-between mb-3">
+            <h4 class="text-xs font-semibold text-silver">Faturamento por mês</h4>
+            <span class="text-[11px] text-muted">até 12 meses</span>
+          </div>
+          <div class="relative h-56 w-full">
+            <canvas id="chart-monthly"></canvas>
+          </div>
+        </div>
+      </div>
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PÁGINA 4: CONFIGURAÇÕES (COM SUB-ABAS PARA NÃO POLUIR A TELA)         -->
+    <!-- PÁGINA 4: ESTOQUE (produtos e materiais)                              -->
+    <!-- ===================================================================== -->
+    <section id="tab-stock" class="tab-content hidden space-y-6">
+
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-silver">Estoque</h2>
+          <p class="text-xs text-muted mt-0.5">Produtos para venda e materiais de uso da barbearia.</p>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" onclick="openStockShopping()" class="px-3.5 py-2 rounded-xl bg-charcoal hover:bg-graphite border border-stroke text-xs font-medium text-silver transition">Lista de compras</button>
+          <button type="button" onclick="openStockItemForm()" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">+ Novo item</button>
+        </div>
+      </div>
+
+      <!-- Resumo -->
+      <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Itens cadastrados</span>
+          <span id="stock-sum-items" class="text-xl font-bold text-silver">0</span>
+        </div>
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Valor em estoque <span class="text-neutral-500">(custo)</span></span>
+          <span id="stock-sum-value" class="text-xl font-bold text-silver">R$ 0,00</span>
+        </div>
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Estoque baixo</span>
+          <span id="stock-sum-low" class="text-xl font-bold text-silver">0</span>
+        </div>
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Zerados</span>
+          <span id="stock-sum-zero" class="text-xl font-bold text-silver">0</span>
+        </div>
+      </div>
+
+      <!-- Busca e filtros -->
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input type="search" id="stock-search" oninput="setStockFilter('q', this.value)" placeholder="Buscar item…" class="flex-1 bg-charcoal border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+        <div data-hscroll class="flex items-center gap-1 bg-charcoal p-1 rounded-xl border border-stroke self-start overflow-x-auto no-scrollbar">
+          <button type="button" id="stock-f-all" onclick="setStockFilter('type','all')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Todos</button>
+          <button type="button" id="stock-f-produto" onclick="setStockFilter('type','produto')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Produtos</button>
+          <button type="button" id="stock-f-material" onclick="setStockFilter('type','material')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Materiais</button>
+          <button type="button" id="stock-f-alert" onclick="setStockFilter('alerts', !stockFilter.alerts)" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Só alertas</button>
+        </div>
+      </div>
+
+      <div id="stock-list" class="space-y-3"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PÁGINA 5: CONFIGURAÇÕES (COM SUB-ABAS PARA NÃO POLUIR A TELA)         -->
     <!-- ===================================================================== -->
     <section id="tab-config" class="tab-content hidden max-w-3xl mx-auto space-y-6">
       
@@ -604,8 +707,8 @@
         </div>
 
         <form onsubmit="addCategory(event)" class="flex flex-col sm:flex-row gap-2.5">
-          <input type="text" id="cfg-cat-name" required placeholder="Nome do Serviço (ex: Corte)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
-          <input type="number" step="0.01" min="0" id="cfg-cat-baseprice" placeholder="Preço base (opcional)" class="sm:w-44 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
+          <input type="text" id="cfg-cat-name" required placeholder="Nome do Serviço (ex: Corte)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+          <input type="number" step="0.01" min="0" id="cfg-cat-baseprice" placeholder="Preço base (opcional)" class="sm:w-44 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
           <button type="submit" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white font-semibold text-xs whitespace-nowrap transition">
             + Criar
           </button>
@@ -623,8 +726,8 @@
             <p class="text-xs text-muted mt-0.5">Adicionais opcionais marcados junto ao atendimento.</p>
           </div>
           <form onsubmit="addExtra(event)" class="flex gap-2.5">
-            <input type="text" id="cfg-extra-name" required placeholder="Nome do Extra (ex: Sobrancelha)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
-            <input type="number" step="0.01" min="0" id="cfg-extra-price" required placeholder="Valor R$" class="w-28 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
+            <input type="text" id="cfg-extra-name" required placeholder="Nome do Extra (ex: Sobrancelha)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+            <input type="number" step="0.01" min="0" id="cfg-extra-price" required placeholder="Valor R$" class="w-28 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white font-semibold text-xs transition">+ Add</button>
           </form>
           <div id="cfg-extras-list" class="space-y-2"></div>
@@ -637,8 +740,8 @@
             <p class="text-xs text-muted mt-0.5">Itens comercializados na barbearia.</p>
           </div>
           <form onsubmit="addProduct(event)" class="flex gap-2.5">
-            <input type="text" id="cfg-prod-name" required placeholder="Nome do Produto (ex: Pomada)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
-            <input type="number" step="0.01" min="0" id="cfg-prod-price" required placeholder="Valor R$" class="w-28 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
+            <input type="text" id="cfg-prod-name" required placeholder="Nome do Produto (ex: Pomada)" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+            <input type="number" step="0.01" min="0" id="cfg-prod-price" required placeholder="Valor R$" class="w-28 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white font-semibold text-xs transition">+ Add</button>
           </form>
           <div id="cfg-products-list" class="space-y-2"></div>
@@ -654,7 +757,7 @@
             <p class="text-xs text-muted mt-0.5">Opções disponíveis no fechamento do atendimento.</p>
           </div>
           <form onsubmit="addPaymentMethod(event)" class="flex gap-2.5">
-            <input type="text" id="cfg-pay-name" required placeholder="Ex: PIX, Dinheiro, Crédito, Débito" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
+            <input type="text" id="cfg-pay-name" required placeholder="Ex: PIX, Dinheiro, Crédito, Débito" class="flex-1 bg-obsidian border border-stroke rounded-xl px-3.5 py-2 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
             <button type="submit" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white font-semibold text-xs transition">+ Add</button>
           </form>
           <div id="cfg-payments-list" class="flex flex-wrap gap-2"></div>
@@ -688,7 +791,7 @@
                   <input type="number" min="10" max="120" step="5" id="cfg-schedule-interval" value="30" class="w-full bg-charcoal border border-stroke rounded-lg px-2 py-1.5 text-xs text-silver" />
                 </div>
               </div>
-              <button type="button" onclick="generateBatchSlotsFromConfig()" class="w-full py-1.5 rounded-lg bg-graphite hover:bg-neutral-800 border border-stroke text-silver font-medium text-xs transition">
+              <button type="button" onclick="generateBatchSlotsFromConfig()" class="w-full py-1.5 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-silver font-medium text-xs transition">
                 Gerar Horários
               </button>
             </div>
@@ -723,38 +826,38 @@
             <div class="sm:col-span-2">
               <label class="block text-xs text-muted mb-1.5">Token de acesso (fine-grained)</label>
               <div class="relative">
-                <input type="password" id="gh-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." class="w-full bg-obsidian border border-stroke rounded-xl pl-3.5 pr-16 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition font-mono" />
+                <input type="password" id="gh-token" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="github_pat_..." class="w-full bg-obsidian border border-stroke rounded-xl pl-3.5 pr-16 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition font-mono" />
                 <button type="button" onclick="toggleGhTokenVisibility()" id="gh-token-toggle" class="absolute right-3 top-1/2 -translate-y-1/2 text-[11px] text-muted hover:text-silver">Mostrar</button>
               </div>
             </div>
             <div>
               <label class="block text-xs text-muted mb-1.5">Usuário / organização</label>
-              <input type="text" id="gh-owner" autocapitalize="off" spellcheck="false" placeholder="seu-usuario" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <input type="text" id="gh-owner" autocapitalize="off" spellcheck="false" placeholder="seu-usuario" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
             <div>
               <label class="block text-xs text-muted mb-1.5">Repositório</label>
-              <input type="text" id="gh-repo" autocapitalize="off" spellcheck="false" placeholder="imperial-dados" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <input type="text" id="gh-repo" autocapitalize="off" spellcheck="false" placeholder="imperial-dados" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
             <div>
               <label class="block text-xs text-muted mb-1.5">Branch</label>
-              <input type="text" id="gh-branch" autocapitalize="off" spellcheck="false" placeholder="main" value="main" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <input type="text" id="gh-branch" autocapitalize="off" spellcheck="false" placeholder="main" value="main" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
             <div>
               <label class="block text-xs text-muted mb-1.5">Arquivo</label>
-              <input type="text" id="gh-path" autocapitalize="off" spellcheck="false" placeholder="imperial_barbearia_data.json" value="imperial_barbearia_data.json" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500 transition" />
+              <input type="text" id="gh-path" autocapitalize="off" spellcheck="false" placeholder="imperial_barbearia_data.json" value="imperial_barbearia_data.json" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
             </div>
           </div>
 
           <label class="flex items-start gap-2.5 text-xs text-muted cursor-pointer">
             <input type="checkbox" id="gh-autosync" checked class="mt-0.5 rounded bg-obsidian border-stroke text-imperial focus:ring-0" />
-            <span>Sincronizar automaticamente a cada alteração <span class="text-neutral-600">(envia ~4s depois de salvar e confere o GitHub ao abrir o app)</span></span>
+            <span>Sincronizar automaticamente a cada alteração <span class="text-neutral-500">(envia ~4s depois de salvar e confere o GitHub ao abrir o app)</span></span>
           </label>
 
           <div class="grid grid-cols-2 gap-2.5">
             <button type="button" onclick="saveGithubConfigFromForm()" class="col-span-2 py-2.5 rounded-xl bg-imperial hover:bg-imperial-hover text-white font-semibold text-xs transition">Salvar e conectar</button>
-            <button type="button" onclick="githubPush(true)" class="py-2.5 rounded-xl bg-graphite hover:bg-neutral-800 border border-stroke text-silver text-xs font-medium transition">↑ Enviar agora</button>
-            <button type="button" onclick="githubPullInteractive()" class="py-2.5 rounded-xl bg-graphite hover:bg-neutral-800 border border-stroke text-silver text-xs font-medium transition">↓ Baixar do GitHub</button>
-            <button type="button" onclick="githubDisconnect()" class="col-span-2 py-2 rounded-xl text-[11px] text-muted hover:text-red-400 transition">Desconectar e apagar token deste aparelho</button>
+            <button type="button" onclick="githubPush(true)" class="py-2.5 rounded-xl bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-xs font-medium transition">↑ Enviar agora</button>
+            <button type="button" onclick="githubPullInteractive()" class="py-2.5 rounded-xl bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-xs font-medium transition">↓ Baixar do GitHub</button>
+            <button type="button" onclick="githubDisconnect()" class="col-span-2 py-2 rounded-xl text-[11px] text-muted hover:text-imperial transition">Desconectar e apagar token deste aparelho</button>
           </div>
 
           <p id="gh-last-sync" class="text-[11px] text-muted"></p>
@@ -782,17 +885,17 @@
             <p class="text-xs text-muted mt-0.5">Exporte, importe ou inspecione o banco local do navegador.</p>
           </div>
           <div class="flex flex-wrap items-center gap-2">
-            <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-neutral-800 border border-stroke text-xs text-silver transition">
+            <button onclick="exportBackupJSON()" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-xs text-silver transition">
               Exportar JSON
             </button>
-            <label class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-neutral-800 border border-stroke text-xs text-silver transition cursor-pointer">
+            <label class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-xs text-silver transition cursor-pointer">
               Importar JSON
               <input type="file" accept=".json" onchange="importBackupJSON(event)" class="hidden" />
             </label>
-            <button onclick="copyDevJSON()" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-neutral-800 border border-stroke text-xs text-silver transition">
+            <button onclick="copyDevJSON()" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-xs text-silver transition">
               Copiar
             </button>
-            <button onclick="confirmResetAll()" class="px-3 py-1.5 rounded-lg bg-imperial-soft hover:bg-imperial text-red-300 hover:text-white border border-imperial/40 text-xs transition">
+            <button onclick="confirmResetAll()" class="px-3 py-1.5 rounded-lg bg-imperial-soft hover:bg-imperial text-imperial hover:text-white border border-imperial/40 text-xs transition">
               Zerar Tudo
             </button>
           </div>
@@ -826,13 +929,18 @@
         }
       },
       appointments: [], // { id, date, time, clientName, contact, categoryId, categoryName, variationId, variationName, extras: [], products: [], total, paymentMethod }
+      stock: {
+        items: [],      // { id, name, type: 'produto'|'material', unit, minQty, cost, price, productId, supplier, note }
+        movements: [],  // { id, itemId, date, type: 'initial'|'in'|'out'|'sale'|'adjust', delta, note, ref }
+        deleted: []     // ids de itens excluídos (para não "ressuscitarem" ao sincronizar)
+      },
       meta: { updatedAt: null }
     };
 
     let appState = loadState();
     let activeTab = 'tab-menu';
     let activeConfigSubTab = 'sub-services';
-    let agendaFilter = 'daily';
+    let agendaFilter = 'monthly';
     let isCustomTimeMode = false;
     let isExtrasAccordionOpen = false;
     let editingAppointmentId = null;
@@ -848,8 +956,10 @@
     let chartInstances = {
       payments: null,
       services: null,
-      products: null
+      products: null,
+      monthly: null
     };
+    let cmpA = null, cmpB = null; // meses escolhidos na comparação (AAAA-MM)
 
     // =========================================================================
     // PERSISTÊNCIA & UTILITÁRIOS
@@ -869,6 +979,11 @@
           }
         },
         appointments: Array.isArray(parsed?.appointments) ? parsed.appointments : [],
+        stock: {
+          items: Array.isArray(parsed?.stock?.items) ? parsed.stock.items : [],
+          movements: Array.isArray(parsed?.stock?.movements) ? parsed.stock.movements : [],
+          deleted: Array.isArray(parsed?.stock?.deleted) ? parsed.stock.deleted : []
+        },
         meta: { updatedAt: parsed?.meta?.updatedAt || null }
       };
     }
@@ -892,6 +1007,7 @@
       localStorage.setItem(STORAGE_KEY, JSON.stringify(appState));
       updateEmptyCatalogHint();
       updateDevInspector();
+      updateStockBadge();
       if (!opts.silent) scheduleGithubAutoPush();
     }
 
@@ -993,12 +1109,13 @@
     // =========================================================================
     // NAVEGAÇÃO ENTRE PÁGINAS E SUB-ABAS
     // =========================================================================
-    const TAB_ORDER = ['tab-menu', 'tab-agenda', 'tab-dashboard', 'tab-config'];
+    const TAB_ORDER = ['tab-menu', 'tab-agenda', 'tab-dashboard', 'tab-stock', 'tab-config'];
 
     function renderActiveTab() {
       if (activeTab === 'tab-menu') renderMenu();
       if (activeTab === 'tab-agenda') renderAgenda();
       if (activeTab === 'tab-dashboard') renderDashboard();
+      if (activeTab === 'tab-stock') renderStock();
       if (activeTab === 'tab-config') renderConfig();
     }
 
@@ -1389,7 +1506,7 @@
       const summaryEl = document.getElementById('menu-summary-list');
       summaryEl.innerHTML = summaryParts.length > 0
         ? summaryParts.map(item => `<span class="bg-obsidian border border-stroke px-2.5 py-1 rounded-lg text-[11px] text-silver">${item}</span>`).join('')
-        : `<span class="italic text-neutral-600">Nenhum item selecionado</span>`;
+        : `<span class="italic text-neutral-500">Nenhum item selecionado</span>`;
     }
 
     function populateFormTimeSelect(dateISO, preselectTime = null) {
@@ -1531,7 +1648,9 @@
         showToast('Lançamento salvo com sucesso!');
       }
 
+      syncAppointmentStock(record);   // baixa automática no estoque (produtos vinculados)
       saveState();
+      notifyStockAfterSale(record);
       resetMenuForm();
     }
 
@@ -1591,18 +1710,209 @@
       renderAgenda();
     }
 
+    function toISODate(d) {
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+    }
+
+    function timeToMin(t) {
+      const [h, m] = String(t || '0:0').split(':').map(Number);
+      return (h || 0) * 60 + (m || 0);
+    }
+
+    function minToTime(m) {
+      return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+    }
+
     function shiftAgendaDate(delta) {
       const picker = document.getElementById('agenda-date-picker');
       const current = new Date((picker.value || getTodayISO()) + 'T12:00:00');
       if (agendaFilter === 'daily') current.setDate(current.getDate() + delta);
       else if (agendaFilter === 'weekly') current.setDate(current.getDate() + delta * 7);
-      else if (agendaFilter === 'monthly') current.setMonth(current.getMonth() + delta);
-
-      const y = current.getFullYear();
-      const m = String(current.getMonth() + 1).padStart(2, '0');
-      const d = String(current.getDate()).padStart(2, '0');
-      picker.value = `${y}-${m}-${d}`;
+      else {
+        // mês: evita "31 de jan + 1 mês = março"
+        const day = current.getDate();
+        current.setDate(1);
+        current.setMonth(current.getMonth() + delta);
+        const lastDay = new Date(current.getFullYear(), current.getMonth() + 1, 0).getDate();
+        current.setDate(Math.min(day, lastDay));
+      }
+      picker.value = toISODate(current);
       renderAgenda();
+    }
+
+    function selectAgendaDay(iso, scrollToList = false) {
+      document.getElementById('agenda-date-picker').value = iso;
+      renderAgenda();
+      if (scrollToList && window.innerWidth < 1024) {
+        document.getElementById('agenda-day-card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }
+    }
+
+    // Cor de cada serviço no calendário (mesma ordem do cadastro em Config)
+    const CAL_PALETTE = ['#8B151B', '#2563EB', '#4E663C', '#B45309', '#7C3AED', '#0F766E', '#BE185D', '#475569'];
+    function catColor(catId) {
+      if (!catId) return '#64748B';
+      const idx = appState.config.categories.findIndex(c => c.id === catId);
+      return idx < 0 ? '#64748B' : CAL_PALETTE[idx % CAL_PALETTE.length];
+    }
+    function appServiceText(app) {
+      return app.categoryName && app.categoryName !== '-'
+        ? (app.variationName ? `${app.categoryName} (${app.variationName})` : app.categoryName)
+        : 'Só produto';
+    }
+    const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
+    const WEEKDAYS_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
+    const CAL_HOUR_PX = 64;
+
+    function buildMonthGrid(ref, selectedDate) {
+      const y = ref.getFullYear(), m = ref.getMonth();
+      const first = new Date(y, m, 1, 12);
+      const daysInMonth = new Date(y, m + 1, 0).getDate();
+      const weeks = Math.ceil((first.getDay() + daysInMonth) / 7);
+      const gridStart = new Date(first);
+      gridStart.setDate(1 - first.getDay());
+      const today = getTodayISO();
+
+      const byDate = {};
+      appState.appointments.forEach(a => { (byDate[a.date] = byDate[a.date] || []).push(a); });
+
+      let cells = '';
+      for (let i = 0; i < weeks * 7; i++) {
+        const d = new Date(gridStart);
+        d.setDate(gridStart.getDate() + i);
+        const iso = toISODate(d);
+        const list = (byDate[iso] || []).slice().sort((a, b) => a.time.localeCompare(b.time));
+        const inMonth = d.getMonth() === m;
+        const isToday = iso === today;
+        const isSel = iso === selectedDate;
+        const dayTotal = list.reduce((acc, a) => acc + (Number(a.total) || 0), 0);
+
+        const chips = list.slice(0, 3).map(a => {
+          const c = catColor(a.categoryId);
+          return `<div class="truncate rounded px-1 py-0.5 text-[10px] leading-tight text-silver" style="background:${c}22;border-left:3px solid ${c}"><span class="font-mono font-semibold">${esc(a.time)}</span> ${esc(a.clientName)}</div>`;
+        }).join('');
+        const more = list.length > 3 ? `<div class="text-[10px] font-medium text-muted px-1">+${list.length - 3} mais</div>` : '';
+        const dots = list.slice(0, 4).map(a => `<span class="w-1.5 h-1.5 rounded-full" style="background:${catColor(a.categoryId)}"></span>`).join('');
+        const dotsMore = list.length > 4 ? `<span class="text-[9px] leading-none text-muted">+${list.length - 4}</span>` : '';
+
+        cells += `
+          <button type="button" onclick="selectAgendaDay('${iso}', true)"
+            class="relative text-left p-1 sm:p-2 min-h-[56px] sm:min-h-[112px] border-b border-r border-stroke/70 [&:nth-child(7n)]:border-r-0 flex flex-col gap-1 transition ${inMonth ? 'bg-charcoal' : 'bg-graphite/70'} ${isSel ? 'ring-2 ring-inset ring-imperial z-[1]' : 'hover:bg-graphite'}">
+            <span class="self-start text-[11px] sm:text-xs font-semibold ${isToday ? 'w-6 h-6 rounded-full bg-imperial text-white flex items-center justify-center' : (inMonth ? 'text-silver' : 'text-neutral-400')}">${d.getDate()}</span>
+            <div class="hidden sm:flex flex-col gap-0.5 w-full">${chips}${more}</div>
+            <div class="sm:hidden flex flex-wrap items-center gap-0.5">${dots}${dotsMore}</div>
+            ${dayTotal > 0 ? `<span class="hidden sm:block mt-auto text-[10px] font-medium text-muted">${formatCurrency(dayTotal)}</span>` : ''}
+          </button>`;
+      }
+
+      const head = WEEKDAYS_SHORT.map(w => `<div class="py-2 text-center text-[11px] font-medium text-muted">${w}</div>`).join('');
+      return `
+        <div class="min-w-[320px]">
+          <div class="grid grid-cols-7 border-b border-stroke bg-obsidian/40">${head}</div>
+          <div class="grid grid-cols-7">${cells}</div>
+        </div>`;
+    }
+
+    // Grade de horas (semana = 7 colunas, dia = 1 coluna)
+    function buildTimeGrid(dates, selectedDate) {
+      const today = getTodayISO();
+      const interval = Math.max(10, Number(appState.config.schedule.interval) || 30);
+      const apps = appState.appointments.filter(a => dates.includes(a.date));
+
+      const mins = [...appState.config.timeSlots.map(timeToMin), ...apps.map(a => timeToMin(a.time))];
+      let startM = 8 * 60, endM = 20 * 60;
+      if (mins.length) {
+        startM = Math.floor(Math.min(...mins) / 60) * 60;
+        endM = Math.min(24 * 60, Math.ceil((Math.max(...mins) + interval) / 60) * 60);
+        if (endM - startM < 4 * 60) endM = Math.min(24 * 60, startM + 4 * 60);
+      }
+      const totalH = (endM - startM) / 60 * CAL_HOUR_PX;
+      const n = dates.length;
+      const colMin = n === 1 ? 0 : 104;
+      const gridCols = `52px repeat(${n}, minmax(${colMin}px, 1fr))`;
+
+      const headCells = dates.map(iso => {
+        const d = new Date(iso + 'T12:00:00');
+        const isToday = iso === today, isSel = iso === selectedDate;
+        return `
+          <button type="button" onclick="selectAgendaDay('${iso}')" class="py-2 border-l border-stroke/70 text-center transition ${isSel ? 'bg-imperial-soft' : 'hover:bg-graphite'}">
+            <span class="block text-[10px] uppercase tracking-wide text-muted">${n === 1 ? WEEKDAYS_LONG[d.getDay()] : WEEKDAYS_SHORT[d.getDay()]}</span>
+            <span class="inline-flex mt-0.5 items-center justify-center text-sm font-semibold ${isToday ? 'w-7 h-7 rounded-full bg-imperial text-white' : 'text-silver'}">${d.getDate()}</span>
+          </button>`;
+      }).join('');
+
+      let labels = '';
+      for (let h = startM / 60; h < endM / 60; h++) {
+        labels += `<span class="absolute right-2 text-[10px] font-mono text-muted" style="top:${(h * 60 - startM) / 60 * CAL_HOUR_PX + 2}px">${String(h).padStart(2, '0')}:00</span>`;
+      }
+
+      const lineBg = `background-image:repeating-linear-gradient(to bottom, transparent 0, transparent ${CAL_HOUR_PX - 1}px, rgba(190,195,202,.9) ${CAL_HOUR_PX - 1}px, rgba(190,195,202,.9) ${CAL_HOUR_PX}px)`;
+      const now = new Date();
+      const nowM = now.getHours() * 60 + now.getMinutes();
+
+      const cols = dates.map(iso => {
+        const items = apps.filter(a => a.date === iso).sort((a, b) => a.time.localeCompare(b.time));
+
+        // distribui em "faixas" quando dois atendimentos se sobrepõem
+        const laid = [];
+        let cluster = [], clusterEnd = -1;
+        const flush = () => {
+          if (!cluster.length) return;
+          const lanes = Math.max(...cluster.map(c => c.lane)) + 1;
+          cluster.forEach(c => { c.lanes = lanes; laid.push(c); });
+          cluster = [];
+        };
+        let laneEnds = [];
+        items.forEach(a => {
+          const st = timeToMin(a.time), en = st + interval;
+          if (st >= clusterEnd) { flush(); laneEnds = []; clusterEnd = -1; }
+          let lane = laneEnds.findIndex(e => e <= st);
+          if (lane === -1) { lane = laneEnds.length; laneEnds.push(en); } else laneEnds[lane] = en;
+          clusterEnd = Math.max(clusterEnd, en);
+          cluster.push({ a, st, en, lane });
+        });
+        flush();
+
+        const blocks = laid.map(({ a, st, lane, lanes }) => {
+          const c = catColor(a.categoryId);
+          const top = (st - startM) / 60 * CAL_HOUR_PX;
+          const h = interval / 60 * CAL_HOUR_PX - 2;
+          const w = 100 / lanes;
+          return `
+            <button type="button" onclick="event.stopPropagation(); selectAgendaDay('${iso}', true)" title="${esc(a.clientName)} — ${esc(appServiceText(a))}"
+              class="absolute overflow-hidden rounded-md px-1.5 py-0.5 text-left text-silver shadow-sm hover:brightness-95 transition"
+              style="top:${top + 1}px;height:${h}px;left:calc(${lane * w}% + 2px);width:calc(${w}% - 4px);background:${c}26;border-left:4px solid ${c}">
+              <span class="block truncate text-[10px] leading-tight"><span class="font-mono font-semibold">${esc(a.time)}</span> ${esc(a.clientName)}</span>
+              <span class="block truncate text-[10px] leading-tight text-muted">${esc(appServiceText(a))}</span>
+            </button>`;
+        }).join('');
+
+        const nowLine = (iso === today && nowM >= startM && nowM <= endM)
+          ? `<div class="absolute left-0 right-0 pointer-events-none z-[2]" style="top:${(nowM - startM) / 60 * CAL_HOUR_PX}px"><div class="h-0.5 bg-red-600"></div><span class="absolute -left-1 -top-[3px] w-2 h-2 rounded-full bg-red-600"></span></div>`
+          : '';
+
+        return `<div class="relative border-l border-stroke/70 cursor-pointer" style="height:${totalH}px;${iso === selectedDate ? 'background-color:rgba(139,21,27,.05);' : ''}${lineBg}" onclick="onGridColumnClick(event, '${iso}', ${startM}, ${interval})">${blocks}${nowLine}</div>`;
+      }).join('');
+
+      const minW = n === 1 ? 0 : 52 + n * colMin;
+      return `
+        <div style="min-width:${minW}px">
+          <div class="grid border-b border-stroke bg-obsidian/40" style="grid-template-columns:${gridCols}"><div></div>${headCells}</div>
+          <div class="grid" style="grid-template-columns:${gridCols}"><div class="relative" style="height:${totalH}px">${labels}</div>${cols}</div>
+        </div>
+        <p class="px-4 py-2 text-[10px] text-muted border-t border-stroke/70">Toque num espaço vazio para marcar um horário · toque num atendimento para ver os detalhes.</p>`;
+    }
+
+    function onGridColumnClick(e, iso, startM, interval) {
+      const rect = e.currentTarget.getBoundingClientRect();
+      const m = startM + (e.clientY - rect.top) / CAL_HOUR_PX * 60;
+      const snapped = Math.floor(m / interval) * interval;
+      const time = minToTime(Math.max(0, Math.min(24 * 60 - 1, snapped)));
+      if (appState.appointments.some(a => a.date === iso && a.time === time)) {
+        selectAgendaDay(iso, true);
+        return;
+      }
+      quickBookTime(iso, time);
     }
 
     function renderAgenda() {
@@ -1621,96 +1931,55 @@
       }
 
       const refDate = new Date(selectedDate + 'T12:00:00');
-      let filtered = [];
-      let titleText = '';
-      let subText = '';
+      let startISO, endISO, titleText, subText, dates = [];
 
       if (agendaFilter === 'daily') {
-        filtered = appState.appointments.filter(a => a.date === selectedDate);
-        titleText = `Agenda Diária — ${formatDateBR(selectedDate)}`;
-        subText = 'Atendimentos registrados no dia';
+        startISO = endISO = selectedDate;
+        dates = [selectedDate];
+        titleText = `${WEEKDAYS_LONG[refDate.getDay()]}, ${formatDateBR(selectedDate)}`;
+        subText = 'Visão do dia por horário';
       } else if (agendaFilter === 'weekly') {
-        const dayOfWeek = refDate.getDay();
-        const startOfWeek = new Date(refDate);
-        startOfWeek.setDate(refDate.getDate() - dayOfWeek);
-        const endOfWeek = new Date(startOfWeek);
-        endOfWeek.setDate(startOfWeek.getDate() + 6);
-
-        const startISO = startOfWeek.toISOString().split('T')[0];
-        const endISO = endOfWeek.toISOString().split('T')[0];
-        filtered = appState.appointments.filter(a => a.date >= startISO && a.date <= endISO);
-        titleText = `Visão Semanal`;
+        const start = new Date(refDate);
+        start.setDate(refDate.getDate() - refDate.getDay());
+        for (let i = 0; i < 7; i++) {
+          const d = new Date(start);
+          d.setDate(start.getDate() + i);
+          dates.push(toISODate(d));
+        }
+        startISO = dates[0];
+        endISO = dates[6];
+        titleText = 'Semana';
         subText = `${formatDateBR(startISO)} até ${formatDateBR(endISO)}`;
       } else {
-        const ymPrefix = selectedDate.slice(0, 7);
-        filtered = appState.appointments.filter(a => a.date.startsWith(ymPrefix));
         const monthName = refDate.toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
-        titleText = `Visão Mensal`;
-        subText = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+        const last = new Date(refDate.getFullYear(), refDate.getMonth() + 1, 0);
+        startISO = `${selectedDate.slice(0, 7)}-01`;
+        endISO = toISODate(last);
+        titleText = monthName.charAt(0).toUpperCase() + monthName.slice(1);
+        subText = 'Visão mensal em calendário';
       }
 
-      filtered.sort((a, b) => a.date.localeCompare(b.date) || a.time.localeCompare(b.time));
-
+      const inPeriod = appState.appointments.filter(a => a.date >= startISO && a.date <= endISO);
       document.getElementById('agenda-period-title').textContent = titleText;
       document.getElementById('agenda-period-subtitle').textContent = subText;
-      document.getElementById('agenda-count-label').textContent = `${filtered.length} atendimento(s)`;
+      document.getElementById('agenda-count-label').textContent = `${inPeriod.length} atendimento(s)`;
+      document.getElementById('agenda-total-label').textContent =
+        formatCurrency(inPeriod.reduce((acc, item) => acc + (Number(item.total) || 0), 0));
 
-      const sumTotal = filtered.reduce((acc, item) => acc + (Number(item.total) || 0), 0);
-      document.getElementById('agenda-total-label').textContent = formatCurrency(sumTotal);
+      // Calendário
+      const calEl = document.getElementById('agenda-calendar');
+      calEl.innerHTML = agendaFilter === 'monthly' ? buildMonthGrid(refDate, selectedDate) : buildTimeGrid(dates, selectedDate);
+      calEl.scrollLeft = agendaFilter === 'weekly' ? Math.max(0, dates.indexOf(selectedDate) * 104 - 52) : 0;
 
-      const tbody = document.getElementById('agenda-table-body');
-      tbody.innerHTML = '';
+      // Legenda de cores
+      const legend = appState.config.categories.map(c =>
+        `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${catColor(c.id)}"></span>${esc(c.name)}</span>`
+      ).join('') + `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#64748B"></span>Só produto</span>`;
+      document.getElementById('agenda-legend').innerHTML = legend;
 
-      if (filtered.length === 0) {
-        tbody.innerHTML = `
-          <tr>
-            <td colspan="10" class="py-12 px-4 text-center text-muted text-xs">
-              Nenhum atendimento encontrado neste período.
-            </td>
-          </tr>
-        `;
-      } else {
-        filtered.forEach(app => {
-          const serviceText = app.categoryName && app.categoryName !== '-'
-            ? (app.variationName ? `${app.categoryName} (${app.variationName})` : app.categoryName)
-            : '<span class="text-neutral-600">—</span>';
+      renderAgendaDay(selectedDate);
 
-          const extrasText = app.extras && app.extras.length > 0
-            ? app.extras.map(e => e.name).join(', ')
-            : '<span class="text-neutral-600">—</span>';
-
-          const productsText = app.products && app.products.length > 0
-            ? app.products.map(p => `${p.qty}x ${p.name}`).join(', ')
-            : '<span class="text-neutral-600">—</span>';
-
-          const tr = document.createElement('tr');
-          tr.className = 'hover:bg-obsidian/50 transition';
-          tr.innerHTML = `
-            <td class="py-3 px-4 whitespace-nowrap text-muted">${formatDateBR(app.date)}</td>
-            <td class="py-3 px-4 whitespace-nowrap font-mono font-medium text-silver">${app.time}</td>
-            <td class="py-3 px-4 font-medium text-silver whitespace-nowrap">${app.clientName}</td>
-            <td class="py-3 px-4 text-silver">${serviceText}</td>
-            <td class="py-3 px-4 text-muted">${extrasText}</td>
-            <td class="py-3 px-4 text-muted">${productsText}</td>
-            <td class="py-3 px-4 whitespace-nowrap text-muted">${app.contact || '—'}</td>
-            <td class="py-3 px-4 whitespace-nowrap font-semibold text-silver">${formatCurrency(app.total)}</td>
-            <td class="py-3 px-4 whitespace-nowrap">
-              <span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[11px] text-silver">
-                ${app.paymentMethod}
-              </span>
-            </td>
-            <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
-              <button onclick="editAppointment('${app.id}')" class="text-[11px] text-muted hover:text-silver transition">Editar</button>
-              <button onclick="deleteAppointment('${app.id}')" class="text-[11px] text-muted hover:text-red-400 transition">Excluir</button>
-            </td>
-          `;
-          tbody.appendChild(tr);
-        });
-      }
-
-      renderAgendaCards(filtered);
-
-      // Painel Lateral: Horários Disponíveis
+      // Painel lateral: horários disponíveis
       document.getElementById('available-slots-date-label').textContent = formatDateBR(selectedDate);
       const slotsContainer = document.getElementById('agenda-available-slots');
       const allSlots = generateAllTimeSlots();
@@ -1730,11 +1999,55 @@
               <span class="text-xs font-mono font-medium text-silver">${slot}</span>
               <span class="text-[11px] px-2 py-0.5 rounded-md bg-olive-soft text-olive-light group-hover:bg-olive group-hover:text-white transition">Livre</span>
             </button>
-            <button type="button" onclick="removeTimeSlot('${slot}')" class="ml-2 text-neutral-600 hover:text-red-400 text-xs transition" title="Remover horário">✕</button>
+            <button type="button" onclick="removeTimeSlot('${slot}')" class="ml-2 text-neutral-500 hover:text-imperial text-xs transition" title="Remover horário">✕</button>
           `;
           slotsContainer.appendChild(row);
         });
       }
+    }
+
+    // Detalhes (tabela no desktop / cartões no celular) do dia selecionado
+    function renderAgendaDay(selectedDate) {
+      const d = new Date(selectedDate + 'T12:00:00');
+      const list = appState.appointments
+        .filter(a => a.date === selectedDate)
+        .sort((a, b) => a.time.localeCompare(b.time));
+
+      document.getElementById('agenda-day-title').textContent =
+        `Atendimentos — ${WEEKDAYS_LONG[d.getDay()]}, ${formatDateBR(selectedDate)}`;
+      document.getElementById('agenda-day-count-label').textContent = `${list.length} atendimento(s)`;
+      document.getElementById('agenda-day-total-label').textContent =
+        formatCurrency(list.reduce((acc, item) => acc + (Number(item.total) || 0), 0));
+
+      const tbody = document.getElementById('agenda-table-body');
+      if (list.length === 0) {
+        tbody.innerHTML = `<tr><td colspan="9" class="py-10 px-4 text-center text-muted text-xs">Nenhum atendimento neste dia.</td></tr>`;
+      } else {
+        tbody.innerHTML = list.map(app => {
+          const dash = '<span class="text-neutral-500">—</span>';
+          const serviceText = app.categoryName && app.categoryName !== '-' ? esc(appServiceText(app)) : dash;
+          const extrasText = app.extras && app.extras.length > 0 ? esc(app.extras.map(e => e.name).join(', ')) : dash;
+          const productsText = app.products && app.products.length > 0 ? esc(app.products.map(p => `${p.qty}x ${p.name}`).join(', ')) : dash;
+          return `
+            <tr class="hover:bg-obsidian/50 transition">
+              <td class="py-3 px-4 whitespace-nowrap font-mono font-medium text-silver"><span class="inline-block w-1.5 h-4 rounded-sm align-middle mr-2" style="background:${catColor(app.categoryId)}"></span>${esc(app.time)}</td>
+              <td class="py-3 px-4 font-medium text-silver whitespace-nowrap">${esc(app.clientName)}</td>
+              <td class="py-3 px-4 text-silver">${serviceText}</td>
+              <td class="py-3 px-4 text-muted">${extrasText}</td>
+              <td class="py-3 px-4 text-muted">${productsText}</td>
+              <td class="py-3 px-4 whitespace-nowrap text-muted">${esc(app.contact || '—')}</td>
+              <td class="py-3 px-4 whitespace-nowrap font-semibold text-silver">${formatCurrency(app.total)}</td>
+              <td class="py-3 px-4 whitespace-nowrap">
+                <span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[11px] text-silver">${esc(app.paymentMethod)}</span>
+              </td>
+              <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
+                <button onclick="editAppointment('${app.id}')" class="text-[11px] text-muted hover:text-silver transition">Editar</button>
+                <button onclick="deleteAppointment('${app.id}')" class="text-[11px] text-muted hover:text-imperial transition">Excluir</button>
+              </td>
+            </tr>`;
+        }).join('');
+      }
+      renderAgendaCards(list);
     }
 
     function renderAgendaCards(list) {
@@ -1744,7 +2057,7 @@
         el.innerHTML = `<p class="py-10 text-center text-muted text-xs">Nenhum atendimento encontrado neste período.</p>`;
         return;
       }
-      const showDate = agendaFilter !== 'daily';
+      const showDate = false;
       const cards = list.map(app => {
         const service = app.categoryName && app.categoryName !== '-'
           ? (app.variationName ? `${app.categoryName} (${app.variationName})` : app.categoryName)
@@ -1780,7 +2093,7 @@
             </div>
           </div>`;
       }).join('');
-      el.innerHTML = `<p class="text-[10px] text-neutral-600 text-center pb-0.5">Arraste um cartão para o lado para editar ou excluir</p>${cards}`;
+      el.innerHTML = `<p class="text-[10px] text-neutral-500 text-center pb-0.5">Arraste um cartão para o lado para editar ou excluir</p>${cards}`;
     }
 
     function addTimeSlotFromAgenda(e) {
@@ -1816,12 +2129,25 @@
       document.getElementById('form-name').focus();
     }
 
+    // Marca horário vindo do calendário (mesmo que ainda não esteja na grade fixa)
+    function quickBookTime(dateISO, timeStr) {
+      if (getAvailableSlotsForDate(dateISO).includes(timeStr)) { quickBookSlot(dateISO, timeStr); return; }
+      resetMenuForm();
+      document.getElementById('form-date').value = dateISO;
+      switchTab('tab-menu');
+      toggleCustomTimeMode(true);
+      document.getElementById('form-time-custom').value = timeStr;
+      document.getElementById('form-save-custom-slot').checked = false;
+      document.getElementById('form-name').focus();
+    }
+
     function deleteAppointment(id) {
       openConfirmModal(
         'Excluir Atendimento',
         'Deseja remover este registro da agenda?',
         () => {
           appState.appointments = appState.appointments.filter(a => a.id !== id);
+          appState.stock.movements = appState.stock.movements.filter(m => m.ref !== id); // devolve ao estoque
           saveState();
           renderAgenda();
           showToast('Registro excluído.');
@@ -1832,7 +2158,157 @@
     // =========================================================================
     // PÁGINA 3: DASHBOARD (PALETA IMPERIAL BARBEARIA)
     // =========================================================================
+    // ----- Histórico de meses -----
+    function currentMonthKey() { return getTodayISO().slice(0, 7); }
+
+    function monthLabel(key) {
+      const [y, m] = key.split('-').map(Number);
+      const txt = new Date(y, m - 1, 1, 12).toLocaleDateString('pt-BR', { month: 'long', year: 'numeric' });
+      return txt.charAt(0).toUpperCase() + txt.slice(1);
+    }
+
+    function shiftMonthKey(key, delta) {
+      const [y, m] = key.split('-').map(Number);
+      const d = new Date(y, m - 1 + delta, 1, 12);
+      return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`;
+    }
+
+    // Todos os meses que têm lançamentos (+ o mês atual), do mais novo ao mais antigo
+    function getMonthKeys() {
+      const set = new Set(appState.appointments.map(a => String(a.date || '').slice(0, 7)).filter(k => /^\d{4}-\d{2}$/.test(k)));
+      set.add(currentMonthKey());
+      return [...set].sort().reverse();
+    }
+
+    function monthStats(key) {
+      const list = appState.appointments.filter(a => String(a.date || '').startsWith(key));
+      const revenue = list.reduce((acc, a) => acc + (Number(a.total) || 0), 0);
+      const services = list.filter(a => a.categoryName && a.categoryName !== '-').length;
+      const productUnits = list.reduce((acc, a) => acc + (a.products || []).reduce((x, p) => x + (Number(p.qty) || 0), 0), 0);
+      const extrasUnits = list.reduce((acc, a) => acc + (a.extras || []).length, 0);
+      return { revenue, count: list.length, avg: list.length ? revenue / list.length : 0, services, productUnits, extrasUnits };
+    }
+
+    function populateDashboardSelects() {
+      const keys = getMonthKeys();
+      const cur = currentMonthKey();
+      const periodSel = document.getElementById('dash-period-filter');
+      const prevPeriod = periodSel.value;
+
+      periodSel.querySelectorAll('optgroup').forEach(g => g.remove());
+      const older = keys.filter(k => k !== cur);
+      if (older.length) {
+        const g = document.createElement('optgroup');
+        g.label = 'Meses anteriores';
+        older.forEach(k => {
+          const o = document.createElement('option');
+          o.value = 'm:' + k;
+          o.textContent = monthLabel(k);
+          g.appendChild(o);
+        });
+        periodSel.appendChild(g);
+      }
+      if ([...periodSel.options].some(o => o.value === prevPeriod)) periodSel.value = prevPeriod;
+      else periodSel.value = 'month';
+
+      // comparação: padrão = mês atual vs mês anterior
+      const cmpKeys = [...new Set([...keys, shiftMonthKey(cur, -1)])].sort().reverse();
+      if (!cmpA || !cmpKeys.includes(cmpA)) cmpA = cur;
+      if (!cmpB || !cmpKeys.includes(cmpB)) cmpB = shiftMonthKey(cur, -1);
+      ['a', 'b'].forEach(side => {
+        const sel = document.getElementById('dash-cmp-' + side);
+        sel.innerHTML = cmpKeys.map(k => `<option value="${k}">${monthLabel(k)}</option>`).join('');
+        sel.value = side === 'a' ? cmpA : cmpB;
+      });
+    }
+
+    function onCompareChange() {
+      cmpA = document.getElementById('dash-cmp-a').value;
+      cmpB = document.getElementById('dash-cmp-b').value;
+      renderMonthCompare();
+    }
+
+    function renderMonthCompare() {
+      const a = monthStats(cmpA), b = monthStats(cmpB);
+      const rows = [
+        { label: 'Faturamento', va: a.revenue, vb: b.revenue, fmt: formatCurrency },
+        { label: 'Atendimentos', va: a.count, vb: b.count, fmt: v => String(v) },
+        { label: 'Ticket médio', va: a.avg, vb: b.avg, fmt: formatCurrency },
+        { label: 'Serviços realizados', va: a.services, vb: b.services, fmt: v => String(v) },
+        { label: 'Produtos vendidos (un.)', va: a.productUnits, vb: b.productUnits, fmt: v => String(v) },
+        { label: 'Extras (un.)', va: a.extrasUnits, vb: b.extrasUnits, fmt: v => String(v) }
+      ];
+      const delta = (va, vb) => {
+        if (!vb && !va) return '<span class="text-muted">—</span>';
+        if (!vb) return '<span class="text-olive-light font-semibold">novo</span>';
+        const pct = (va - vb) / vb * 100;
+        if (Math.abs(pct) < 0.05) return '<span class="text-muted">0%</span>';
+        const up = pct > 0;
+        return `<span class="${up ? 'text-olive-light' : 'text-imperial'} font-semibold">${up ? '▲' : '▼'} ${Math.abs(pct).toLocaleString('pt-BR', { maximumFractionDigits: 1 })}%</span>`;
+      };
+      document.getElementById('dash-cmp-table').innerHTML = `
+        <table class="w-full text-left text-xs">
+          <thead>
+            <tr class="text-[11px] text-muted border-b border-stroke">
+              <th class="py-2 pr-3 font-medium">Métrica</th>
+              <th class="py-2 px-3 font-medium text-right">${esc(monthLabel(cmpA))}</th>
+              <th class="py-2 px-3 font-medium text-right">${esc(monthLabel(cmpB))}</th>
+              <th class="py-2 pl-3 font-medium text-right">Variação</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-stroke/60">
+            ${rows.map(r => `
+              <tr>
+                <td class="py-2.5 pr-3 text-muted">${r.label}</td>
+                <td class="py-2.5 px-3 text-right font-semibold text-silver whitespace-nowrap">${r.fmt(r.va)}</td>
+                <td class="py-2.5 px-3 text-right text-silver whitespace-nowrap">${r.fmt(r.vb)}</td>
+                <td class="py-2.5 pl-3 text-right whitespace-nowrap">${delta(r.va, r.vb)}</td>
+              </tr>`).join('')}
+          </tbody>
+        </table>`;
+
+      // Gráfico: faturamento dos últimos 12 meses
+      const cur = currentMonthKey();
+      let last12 = Array.from({ length: 12 }, (_, i) => shiftMonthKey(cur, i - 11));
+      const firstWithData = last12.findIndex(k => monthStats(k).count > 0);
+      if (firstWithData > 0) last12 = last12.slice(Math.min(firstWithData, 6));
+      const shortLabel = k => {
+        const [y, m] = k.split('-').map(Number);
+        const mo = new Date(y, m - 1, 1, 12).toLocaleDateString('pt-BR', { month: 'short' }).replace('.', '');
+        return `${mo}/${String(y).slice(2)}`;
+      };
+      if (chartInstances.monthly) { chartInstances.monthly.destroy(); chartInstances.monthly = null; }
+      chartInstances.monthly = new Chart(document.getElementById('chart-monthly').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: last12.map(shortLabel),
+          datasets: [{
+            data: last12.map(k => monthStats(k).revenue),
+            backgroundColor: last12.map(k => k === cmpA ? '#8B151B' : (k === cmpB ? '#4B5563' : '#B8BDC5')),
+            borderRadius: 6,
+            maxBarThickness: 36
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { display: false },
+            tooltip: {
+              backgroundColor: '#181A1D', titleColor: '#F1F3F5', bodyColor: '#E2E5E9',
+              callbacks: { label: ctx => ` ${formatCurrency(ctx.raw)}` }
+            }
+          },
+          scales: {
+            x: { grid: { display: false }, ticks: { color: '#5E636B', font: { size: 10 } } },
+            y: { beginAtZero: true, grid: { color: '#D5D8DC' }, ticks: { color: '#5E636B', font: { size: 10 }, callback: v => 'R$ ' + Number(v).toLocaleString('pt-BR') } }
+          }
+        }
+      });
+    }
+
     function renderDashboard() {
+      populateDashboardSelects();
       const period = document.getElementById('dash-period-filter').value;
       const today = getTodayISO();
       const refDate = new Date(today + 'T12:00:00');
@@ -1841,6 +2317,7 @@
         if (period === 'all') return true;
         if (period === 'today') return app.date === today;
         if (period === 'month') return app.date.startsWith(today.slice(0, 7));
+        if (period.startsWith('m:')) return app.date.startsWith(period.slice(2));
         if (period === 'week') {
           const day = refDate.getDay();
           const start = new Date(refDate);
@@ -1859,12 +2336,12 @@
       // Paleta elegante da logo Imperial Barbearia (Bordô, Prata, Oliva, Grafite, Vinho)
       const imperialPalette = [
         '#8B151B', // Bordô Imperial
-        '#D4D4D4', // Prata
+        '#4B5563', // Grafite
         '#4E663C', // Verde Oliva
-        '#525252', // Grafite Médio
+        '#B45309', // Âmbar escuro
         '#A61C23', // Carmesim
         '#8A9A7B', // Oliva Claro
-        '#A3A3A3'  // Cinza Prata
+        '#9CA3AF'  // Cinza Prata
       ];
 
       // 1. TOTAL / F. PAGAMENTO
@@ -1926,6 +2403,8 @@
         colors: imperialPalette,
         formatVal: v => `${v} un.`
       });
+
+      renderMonthCompare();
     }
 
     function renderPieCard({ canvasId, emptyId, legendId, instanceKey, entries, colors, formatVal }) {
@@ -1959,7 +2438,7 @@
           datasets: [{
             data,
             backgroundColor: bgColors,
-            borderColor: '#161616',
+            borderColor: '#F1F3F5',
             borderWidth: 2
           }]
         },
@@ -1969,10 +2448,10 @@
           plugins: {
             legend: { display: false },
             tooltip: {
-              backgroundColor: '#0D0D0D',
-              titleColor: '#F2F2F2',
-              bodyColor: '#D4D4D4',
-              borderColor: '#282828',
+              backgroundColor: '#181A1D',
+              titleColor: '#F1F3F5',
+              bodyColor: '#E2E5E9',
+              borderColor: '#181A1D',
               borderWidth: 1,
               callbacks: {
                 label: ctx => ` ${ctx.label}: ${formatVal(ctx.raw)}`
@@ -1997,7 +2476,518 @@
     }
 
     // =========================================================================
-    // PÁGINA 4: CONFIGURAÇÕES (SUB-ABAS LIMPAS)
+    // PÁGINA 4: ESTOQUE (produtos e materiais)
+    // O saldo de cada item = soma das movimentações (entrada, saída, venda, ajuste).
+    // Assim, dois aparelhos sincronizando pelo GitHub nunca "brigam" pelo número.
+    // =========================================================================
+    const STOCK_UNITS = ['un', 'pç', 'ml', 'L', 'g', 'kg', 'cx', 'pct'];
+    const MOVE_LABELS = {
+      initial: 'Saldo inicial', in: 'Entrada', out: 'Saída / uso', sale: 'Venda', adjust: 'Ajuste de contagem'
+    };
+    let stockFilter = { q: '', type: 'all', alerts: false };
+
+    function fmtQty(n) {
+      return (Number(n) || 0).toLocaleString('pt-BR', { maximumFractionDigits: 2 });
+    }
+
+    function stockQtyMap() {
+      const map = {};
+      appState.stock.movements.forEach(m => { map[m.itemId] = (map[m.itemId] || 0) + (Number(m.delta) || 0); });
+      return map;
+    }
+
+    function stockStatus(item, qty) {
+      if (qty < 0) return { key: 'neg', label: 'Negativo', cls: 'bg-imperial-soft text-imperial border-imperial/40', bar: '#8B151B', rank: 0 };
+      if (qty === 0) return { key: 'zero', label: 'Zerado', cls: 'bg-imperial-soft text-imperial border-imperial/40', bar: '#8B151B', rank: 0 };
+      if (Number(item.minQty) > 0 && qty <= Number(item.minQty)) return { key: 'low', label: 'Baixo', cls: 'bg-amber-100 text-amber-800 border-amber-300', bar: '#D97706', rank: 1 };
+      return { key: 'ok', label: 'OK', cls: 'bg-olive-soft text-olive-light border-olive/30', bar: '#4E663C', rank: 2 };
+    }
+
+    function updateStockBadge() {
+      const qty = stockQtyMap();
+      const n = appState.stock.items.filter(i => stockStatus(i, qty[i.id] || 0).rank < 2).length;
+      ['stock-badge-top', 'stock-badge-bottom'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = n > 9 ? '9+' : String(n);
+        el.classList.toggle('hidden', n === 0);
+      });
+    }
+
+    function setStockFilter(key, val) {
+      stockFilter[key] = val;
+      renderStock();
+    }
+
+    function renderStock() {
+      const qty = stockQtyMap();
+      const items = appState.stock.items;
+
+      // resumo
+      let value = 0, low = 0, zero = 0;
+      items.forEach(i => {
+        const q = qty[i.id] || 0, st = stockStatus(i, q);
+        value += Math.max(q, 0) * (Number(i.cost) || 0);
+        if (st.key === 'low') low++;
+        if (st.key === 'zero' || st.key === 'neg') zero++;
+      });
+      document.getElementById('stock-sum-items').textContent = String(items.length);
+      document.getElementById('stock-sum-value').textContent = formatCurrency(value);
+      document.getElementById('stock-sum-low').textContent = String(low);
+      document.getElementById('stock-sum-zero').textContent = String(zero);
+      document.getElementById('stock-sum-low').className = 'text-xl font-bold ' + (low ? 'text-amber-700' : 'text-silver');
+      document.getElementById('stock-sum-zero').className = 'text-xl font-bold ' + (zero ? 'text-imperial' : 'text-silver');
+
+      // filtros (aparência)
+      document.querySelectorAll('.stock-f-btn').forEach(b => {
+        b.classList.remove('bg-graphite', 'text-silver', 'font-semibold');
+        b.classList.add('text-muted');
+      });
+      [stockFilter.type === 'all' ? 'stock-f-all' : 'stock-f-' + stockFilter.type, stockFilter.alerts ? 'stock-f-alert' : null]
+        .filter(Boolean).forEach(id => {
+          const b = document.getElementById(id);
+          b.classList.remove('text-muted');
+          b.classList.add('bg-graphite', 'text-silver', 'font-semibold');
+        });
+
+      const q = stockFilter.q.trim().toLowerCase();
+      const list = items
+        .filter(i => stockFilter.type === 'all' || i.type === stockFilter.type)
+        .filter(i => !q || i.name.toLowerCase().includes(q) || String(i.supplier || '').toLowerCase().includes(q))
+        .filter(i => !stockFilter.alerts || stockStatus(i, qty[i.id] || 0).rank < 2)
+        .sort((a, b) => stockStatus(a, qty[a.id] || 0).rank - stockStatus(b, qty[b.id] || 0).rank || a.name.localeCompare(b.name, 'pt-BR'));
+
+      const el = document.getElementById('stock-list');
+      if (items.length === 0) {
+        el.innerHTML = `
+          <div class="bg-charcoal border border-stroke rounded-2xl p-10 text-center space-y-3">
+            <p class="text-sm font-medium text-silver">Nenhum item no estoque ainda.</p>
+            <p class="text-xs text-muted">Cadastre pomadas, lâminas, toalhas, shampoos… tudo que a barbearia usa ou vende.</p>
+            <button type="button" onclick="openStockItemForm()" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">+ Cadastrar primeiro item</button>
+          </div>`;
+        updateStockBadge();
+        return;
+      }
+      if (list.length === 0) {
+        el.innerHTML = `<p class="py-10 text-center text-xs text-muted">Nenhum item encontrado com esses filtros.</p>`;
+        updateStockBadge();
+        return;
+      }
+
+      el.innerHTML = list.map(i => {
+        const qn = qty[i.id] || 0, st = stockStatus(i, qn);
+        const min = Number(i.minQty) || 0;
+        const pct = min > 0 ? Math.max(0, Math.min(100, qn / (min * 2) * 100)) : (qn > 0 ? 100 : 0);
+        const linked = i.productId && appState.config.products.some(p => p.id === i.productId);
+        const meta = [
+          min > 0 ? `Mín. ${fmtQty(min)} ${esc(i.unit)}` : null,
+          Number(i.cost) > 0 ? `Custo ${formatCurrency(i.cost)}` : null,
+          Number(i.price) > 0 ? `Venda ${formatCurrency(i.price)}` : null,
+          i.supplier ? esc(i.supplier) : null
+        ].filter(Boolean).join(' · ');
+        return `
+          <div class="bg-charcoal border border-stroke rounded-2xl p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center gap-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <h3 class="text-sm font-semibold text-silver">${esc(i.name)}</h3>
+                <span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[10px] text-muted">${i.type === 'material' ? 'Material' : 'Produto'}</span>
+                <span class="px-2 py-0.5 rounded-md border text-[10px] font-medium ${st.cls}">${st.label}</span>
+                ${linked ? `<span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[10px] text-muted" title="Cada venda desconta do estoque automaticamente">Baixa automática</span>` : ''}
+              </div>
+              ${meta ? `<p class="text-[11px] text-muted mt-1 truncate">${meta}</p>` : ''}
+              ${i.note ? `<p class="text-[11px] text-neutral-500 mt-0.5 truncate">${esc(i.note)}</p>` : ''}
+            </div>
+
+            <div class="lg:w-48 shrink-0">
+              <div class="flex items-baseline gap-1.5">
+                <span class="text-2xl font-bold ${st.rank < 2 ? (st.rank === 0 ? 'text-imperial' : 'text-amber-700') : 'text-silver'}">${fmtQty(qn)}</span>
+                <span class="text-xs text-muted">${esc(i.unit)}</span>
+              </div>
+              <div class="mt-1.5 h-1.5 rounded-full bg-graphite overflow-hidden"><div class="h-full rounded-full" style="width:${pct}%;background:${st.bar}"></div></div>
+            </div>
+
+            <div class="grid grid-cols-4 lg:flex gap-1.5 shrink-0">
+              <button type="button" onclick="openStockMove('${i.id}', 'in')" class="px-3 py-2 rounded-lg bg-olive-soft hover:bg-olive hover:text-white text-olive-light text-[11px] font-semibold transition">+ Entrada</button>
+              <button type="button" onclick="openStockMove('${i.id}', 'out')" class="px-3 py-2 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-[11px] font-medium transition">− Saída</button>
+              <button type="button" onclick="openStockHistory('${i.id}')" class="px-3 py-2 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-muted hover:text-silver text-[11px] font-medium transition">Histórico</button>
+              <button type="button" onclick="openStockItemForm('${i.id}')" class="px-3 py-2 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-muted hover:text-silver text-[11px] font-medium transition">Editar</button>
+            </div>
+          </div>`;
+      }).join('');
+      updateStockBadge();
+    }
+
+    // ----- modal -----
+    function openStockModal(html) {
+      const modal = document.getElementById('stock-modal');
+      const sheet = document.getElementById('stock-sheet');
+      document.getElementById('stock-modal-body').innerHTML = html;
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      sheet.scrollTop = 0;
+      sheet.classList.remove('sheet-anim');
+      void sheet.offsetWidth;
+      sheet.classList.add('sheet-anim');
+      modal.onclick = e => { if (e.target === modal) closeStockModal(); };
+    }
+
+    function closeStockModal() {
+      const modal = document.getElementById('stock-modal');
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+      modal.onclick = null;
+      document.getElementById('stock-modal-body').innerHTML = '';
+    }
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeStockModal(); });
+
+    const FIELD = 'w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition';
+
+    // ----- cadastrar / editar item -----
+    function openStockItemForm(id = null) {
+      const item = id ? appState.stock.items.find(i => i.id === id) : null;
+      const takenProducts = new Set(appState.stock.items.filter(i => i.productId && i.id !== id).map(i => i.productId));
+      const productOpts = appState.config.products
+        .filter(p => !takenProducts.has(p.id))
+        .map(p => `<option value="${p.id}" ${item?.productId === p.id ? 'selected' : ''}>${esc(p.name)} · ${formatCurrency(p.price)}</option>`).join('');
+      const type = item?.type || 'produto';
+
+      openStockModal(`
+        <form onsubmit="saveStockItem(event, ${id ? `'${id}'` : 'null'})" class="space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-silver">${item ? 'Editar item' : 'Novo item de estoque'}</h3>
+            <p class="text-xs text-muted mt-0.5">${item ? 'Para mudar a quantidade, use Entrada, Saída ou Ajuste.' : 'Cadastre o item e a quantidade que tem hoje.'}</p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Nome</label>
+            <input type="text" id="si-name" required maxlength="60" value="${esc(item?.name || '')}" placeholder="Ex: Pomada modeladora" class="${FIELD}" />
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Tipo</label>
+              <select id="si-type" class="${FIELD}">
+                <option value="produto" ${type === 'produto' ? 'selected' : ''}>Produto (venda)</option>
+                <option value="material" ${type === 'material' ? 'selected' : ''}>Material (uso)</option>
+              </select>
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Unidade</label>
+              <select id="si-unit" class="${FIELD}">
+                ${STOCK_UNITS.map(u => `<option value="${u}" ${(item?.unit || 'un') === u ? 'selected' : ''}>${u}</option>`).join('')}
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            ${item ? '' : `
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Quantidade atual</label>
+              <input type="number" id="si-qty" step="any" min="0" value="0" inputmode="decimal" class="${FIELD}" />
+            </div>`}
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Estoque mínimo <span class="text-neutral-500">(alerta)</span></label>
+              <input type="number" id="si-min" step="any" min="0" value="${item ? Number(item.minQty) || 0 : 0}" inputmode="decimal" class="${FIELD}" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Custo unitário (R$)</label>
+              <input type="number" id="si-cost" step="0.01" min="0" value="${item ? Number(item.cost || 0).toFixed(2) : ''}" placeholder="0,00" inputmode="decimal" class="${FIELD}" />
+            </div>
+            <div>
+              <label class="block text-xs text-muted mb-1.5">Preço de venda (R$)</label>
+              <input type="number" id="si-price" step="0.01" min="0" value="${item && item.price ? Number(item.price).toFixed(2) : ''}" placeholder="opcional" inputmode="decimal" class="${FIELD}" />
+            </div>
+          </div>
+
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Vincular a produto vendido <span class="text-neutral-500">(opcional)</span></label>
+            <select id="si-product" onchange="onStockProductLink()" class="${FIELD}">
+              <option value="">— Não vincular —</option>
+              ${productOpts}
+            </select>
+            <p class="text-[11px] text-muted mt-1.5 leading-relaxed">Vinculado, cada venda lançada na aba Lançar desconta do estoque sozinha. Produtos são cadastrados em Config → Extras &amp; Produtos.</p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Fornecedor <span class="text-neutral-500">(opcional)</span></label>
+            <input type="text" id="si-supplier" maxlength="60" value="${esc(item?.supplier || '')}" class="${FIELD}" />
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Observação <span class="text-neutral-500">(opcional)</span></label>
+            <input type="text" id="si-note" maxlength="100" value="${esc(item?.note || '')}" class="${FIELD}" />
+          </div>
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            ${item ? `<button type="button" onclick="deleteStockItem('${item.id}')" class="text-[11px] text-muted hover:text-imperial transition">Excluir item</button>` : '<span></span>'}
+            <div class="flex gap-2.5">
+              <button type="button" onclick="closeStockModal()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-muted hover:text-silver text-xs font-medium transition">Cancelar</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">Salvar</button>
+            </div>
+          </div>
+        </form>`);
+    }
+
+    function onStockProductLink() {
+      const pid = document.getElementById('si-product').value;
+      const prod = appState.config.products.find(p => p.id === pid);
+      if (!prod) return;
+      const name = document.getElementById('si-name');
+      const price = document.getElementById('si-price');
+      if (!name.value.trim()) name.value = prod.name;
+      if (!price.value) price.value = Number(prod.price).toFixed(2);
+      document.getElementById('si-type').value = 'produto';
+    }
+
+    function saveStockItem(e, id) {
+      e.preventDefault();
+      const name = document.getElementById('si-name').value.trim();
+      if (!name) return;
+      const exists = appState.stock.items.some(i => i.id !== id && i.name.toLowerCase() === name.toLowerCase());
+      if (exists) { showToast('Já existe um item com esse nome.'); return; }
+
+      const data = {
+        name,
+        type: document.getElementById('si-type').value,
+        unit: document.getElementById('si-unit').value,
+        minQty: Math.max(0, parseFloat(document.getElementById('si-min').value) || 0),
+        cost: Math.max(0, parseFloat(document.getElementById('si-cost').value) || 0),
+        price: Math.max(0, parseFloat(document.getElementById('si-price').value) || 0),
+        productId: document.getElementById('si-product').value || null,
+        supplier: document.getElementById('si-supplier').value.trim(),
+        note: document.getElementById('si-note').value.trim()
+      };
+
+      if (id) {
+        const idx = appState.stock.items.findIndex(i => i.id === id);
+        if (idx > -1) appState.stock.items[idx] = { ...appState.stock.items[idx], ...data };
+        showToast('Item atualizado.');
+      } else {
+        const item = { id: uid('stk'), createdAt: new Date().toISOString(), ...data };
+        appState.stock.items.push(item);
+        const initial = Math.max(0, parseFloat(document.getElementById('si-qty').value) || 0);
+        if (initial > 0) {
+          appState.stock.movements.push({ id: uid('mv'), itemId: item.id, date: new Date().toISOString(), type: 'initial', delta: initial, note: 'Saldo inicial', ref: null });
+        }
+        showToast('Item cadastrado.');
+      }
+      saveState();
+      closeStockModal();
+      renderStock();
+    }
+
+    function deleteStockItem(id) {
+      const item = appState.stock.items.find(i => i.id === id);
+      if (!item) return;
+      closeStockModal();
+      openConfirmModal('Excluir item', `Remover "${item.name}" e todo o histórico de movimentações dele?`, () => {
+        appState.stock.items = appState.stock.items.filter(i => i.id !== id);
+        appState.stock.movements = appState.stock.movements.filter(m => m.itemId !== id);
+        appState.stock.deleted = [...new Set([...(appState.stock.deleted || []), id])];
+        saveState();
+        renderStock();
+        showToast('Item excluído.');
+      });
+    }
+
+    // ----- entrada / saída / ajuste -----
+    function openStockMove(id, type) {
+      const item = appState.stock.items.find(i => i.id === id);
+      if (!item) return;
+      const cur = stockQtyMap()[id] || 0;
+      const titles = { in: 'Entrada de estoque', out: 'Saída / uso', adjust: 'Ajuste de contagem' };
+      const hints = {
+        in: 'Chegou mercadoria? Informe quanto entrou.',
+        out: 'Uso interno, perda, quebra ou doação. (Vendas lançadas na agenda já descontam sozinhas se o item estiver vinculado.)',
+        adjust: 'Contou o estoque e o número é outro? Informe a contagem real.'
+      };
+      openStockModal(`
+        <form onsubmit="saveStockMove(event, '${id}', '${type}')" class="space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-silver">${titles[type]}</h3>
+            <p class="text-xs text-muted mt-0.5"><span class="text-silver font-medium">${esc(item.name)}</span> · hoje: ${fmtQty(cur)} ${esc(item.unit)}</p>
+          </div>
+
+          <div>
+            <label class="block text-xs text-muted mb-1.5">${type === 'adjust' ? 'Contagem real' : 'Quantidade'} (${esc(item.unit)})</label>
+            <input type="number" id="sm-qty" required step="any" min="0" inputmode="decimal" ${type === 'adjust' ? `value="${cur}"` : ''} class="${FIELD} text-base font-semibold" />
+            <p class="text-[11px] text-muted mt-1.5 leading-relaxed">${hints[type]}</p>
+          </div>
+
+          ${type === 'in' ? `
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Novo custo unitário (R$) <span class="text-neutral-500">(opcional)</span></label>
+            <input type="number" id="sm-cost" step="0.01" min="0" placeholder="${Number(item.cost) > 0 ? Number(item.cost).toFixed(2) : '0,00'}" inputmode="decimal" class="${FIELD}" />
+          </div>` : ''}
+
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Observação <span class="text-neutral-500">(opcional)</span></label>
+            <input type="text" id="sm-note" maxlength="100" placeholder="${type === 'in' ? 'Ex: compra no fornecedor' : (type === 'out' ? 'Ex: uso na bancada' : 'Ex: inventário do mês')}" class="${FIELD}" />
+          </div>
+
+          <div class="flex justify-end gap-2.5 pt-1">
+            <button type="button" onclick="closeStockModal()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-muted hover:text-silver text-xs font-medium transition">Cancelar</button>
+            <button type="submit" class="px-5 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">Confirmar</button>
+          </div>
+        </form>`);
+      setTimeout(() => document.getElementById('sm-qty')?.focus(), 60);
+    }
+
+    function saveStockMove(e, id, type) {
+      e.preventDefault();
+      const item = appState.stock.items.find(i => i.id === id);
+      if (!item) return;
+      const val = parseFloat(document.getElementById('sm-qty').value);
+      if (!(val >= 0)) { showToast('Informe uma quantidade válida.'); return; }
+      const cur = stockQtyMap()[id] || 0;
+      let delta = type === 'in' ? val : (type === 'out' ? -val : val - cur);
+      if (delta === 0) { showToast(type === 'adjust' ? 'Sem diferença na contagem.' : 'Informe uma quantidade maior que zero.'); return; }
+      if (type === 'out' && val > cur) {
+        showToast(`Atenção: saída maior que o saldo (${fmtQty(cur)} ${item.unit}).`);
+      }
+      appState.stock.movements.push({
+        id: uid('mv'), itemId: id, date: new Date().toISOString(), type, delta,
+        note: document.getElementById('sm-note').value.trim(), ref: null
+      });
+      const newCost = parseFloat(document.getElementById('sm-cost')?.value);
+      if (type === 'in' && newCost > 0) item.cost = newCost;
+      saveState();
+      closeStockModal();
+      renderStock();
+      showToast(type === 'in' ? 'Entrada registrada.' : (type === 'out' ? 'Saída registrada.' : 'Estoque ajustado.'));
+    }
+
+    // ----- histórico do item -----
+    function openStockHistory(id) {
+      const item = appState.stock.items.find(i => i.id === id);
+      if (!item) return;
+      const moves = appState.stock.movements
+        .filter(m => m.itemId === id)
+        .sort((a, b) => String(b.date).localeCompare(String(a.date)));
+      const cur = stockQtyMap()[id] || 0;
+
+      const rows = moves.slice(0, 60).map(m => {
+        const d = new Date(m.date);
+        const when = isNaN(d) ? '—' : d.toLocaleDateString('pt-BR') + (String(m.date).length > 10 ? ' ' + d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' }) : '');
+        const pos = m.delta > 0;
+        return `
+          <div class="flex items-center justify-between gap-3 py-2.5">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-silver">${MOVE_LABELS[m.type] || m.type}</p>
+              <p class="text-[11px] text-muted truncate">${when}${m.note ? ' · ' + esc(m.note) : ''}</p>
+            </div>
+            <span class="text-sm font-semibold whitespace-nowrap ${pos ? 'text-olive-light' : 'text-imperial'}">${pos ? '+' : '−'}${fmtQty(Math.abs(m.delta))} ${esc(item.unit)}</span>
+          </div>`;
+      }).join('');
+
+      openStockModal(`
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-silver">Histórico</h3>
+            <p class="text-xs text-muted mt-0.5"><span class="text-silver font-medium">${esc(item.name)}</span> · saldo atual: ${fmtQty(cur)} ${esc(item.unit)}</p>
+          </div>
+          <div class="divide-y divide-stroke/70">${rows || '<p class="py-6 text-center text-xs text-muted">Sem movimentações ainda.</p>'}</div>
+          ${moves.length > 60 ? `<p class="text-[11px] text-muted text-center">Mostrando as 60 mais recentes.</p>` : ''}
+          <div class="flex items-center justify-between gap-2.5 pt-1">
+            <button type="button" onclick="openStockMove('${id}', 'adjust')" class="text-[11px] text-muted hover:text-silver underline transition">Ajustar contagem</button>
+            <button type="button" onclick="closeStockModal()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-silver text-xs font-medium transition">Fechar</button>
+          </div>
+        </div>`);
+    }
+
+    // ----- lista de compras (itens em alerta) -----
+    function stockShoppingLines() {
+      const qty = stockQtyMap();
+      return appState.stock.items
+        .filter(i => stockStatus(i, qty[i.id] || 0).rank < 2)
+        .map(i => {
+          const q = qty[i.id] || 0;
+          const target = Math.max(Number(i.minQty) * 2, 1);
+          const buy = Math.max(1, Math.ceil(target - Math.max(q, 0)));
+          return { item: i, q, buy };
+        });
+    }
+
+    function openStockShopping() {
+      const lines = stockShoppingLines();
+      const body = lines.length === 0
+        ? `<p class="py-8 text-center text-xs text-muted">Nada em falta por enquanto. 👌</p>`
+        : `<div class="divide-y divide-stroke/70">${lines.map(l => `
+            <div class="flex items-center justify-between gap-3 py-2.5">
+              <div class="min-w-0">
+                <p class="text-xs font-medium text-silver truncate">${esc(l.item.name)}</p>
+                <p class="text-[11px] text-muted">Tem ${fmtQty(l.q)} · mínimo ${fmtQty(l.item.minQty)} ${esc(l.item.unit)}${l.item.supplier ? ' · ' + esc(l.item.supplier) : ''}</p>
+              </div>
+              <span class="text-sm font-semibold text-silver whitespace-nowrap">Comprar ~${fmtQty(l.buy)} ${esc(l.item.unit)}</span>
+            </div>`).join('')}</div>`;
+      openStockModal(`
+        <div class="space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-silver">Lista de compras</h3>
+            <p class="text-xs text-muted mt-0.5">Itens zerados ou abaixo do mínimo. A sugestão repõe até 2× o mínimo.</p>
+          </div>
+          ${body}
+          <div class="flex flex-wrap justify-end gap-2.5 pt-1">
+            <button type="button" onclick="closeStockModal()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-muted hover:text-silver text-xs font-medium transition">Fechar</button>
+            ${lines.length ? `
+            <button type="button" onclick="copyStockShopping()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-xs font-medium transition">Copiar</button>
+            <button type="button" onclick="shareStockShopping()" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">Enviar no WhatsApp</button>` : ''}
+          </div>
+        </div>`);
+    }
+
+    function stockShoppingText() {
+      return 'Lista de compras — Imperial Barbearia\n' +
+        stockShoppingLines().map(l => `• ${l.item.name}: ${fmtQty(l.buy)} ${l.item.unit}${l.item.supplier ? ' (' + l.item.supplier + ')' : ''}`).join('\n');
+    }
+
+    async function copyStockShopping() {
+      const text = stockShoppingText();
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch (e) {
+        const ta = document.createElement('textarea');
+        ta.value = text; document.body.appendChild(ta); ta.select();
+        try { document.execCommand('copy'); } catch (_) {}
+        ta.remove();
+      }
+      showToast('Lista copiada.');
+    }
+
+    function shareStockShopping() {
+      window.open('https://wa.me/?text=' + encodeURIComponent(stockShoppingText()), '_blank', 'noopener');
+    }
+
+    // Baixa automática: cada venda de produto vinculado desconta do estoque.
+    // Sempre refaz as movimentações do atendimento (serve para novo, edição e exclusão).
+    function syncAppointmentStock(app) {
+      appState.stock.movements = appState.stock.movements.filter(m => m.ref !== app.id);
+      (app.products || []).forEach(p => {
+        const item = appState.stock.items.find(i => i.productId === p.id);
+        const q = Number(p.qty) || 0;
+        if (!item || q <= 0) return;
+        appState.stock.movements.push({
+          id: uid('mv'), itemId: item.id,
+          date: `${app.date}T${app.time || '00:00'}:00`,
+          type: 'sale', delta: -q, note: `Venda — ${app.clientName}`, ref: app.id
+        });
+      });
+    }
+
+    function notifyStockAfterSale(app) {
+      const qty = stockQtyMap();
+      (app.products || []).forEach(p => {
+        const item = appState.stock.items.find(i => i.productId === p.id);
+        if (!item) return;
+        const st = stockStatus(item, qty[item.id] || 0);
+        if (st.rank < 2) showToast(`Estoque de ${item.name}: ${fmtQty(qty[item.id] || 0)} ${item.unit} (${st.label.toLowerCase()})`);
+      });
+    }
+
+    // =========================================================================
+    // PÁGINA 5: CONFIGURAÇÕES (SUB-ABAS LIMPAS)
     // =========================================================================
     function renderConfig() {
       switchConfigSubTab(activeConfigSubTab);
@@ -2019,7 +3009,7 @@
                 ${cat.variations.map(v => `
                   <span class="inline-flex items-center gap-2 bg-charcoal border border-stroke px-2.5 py-1 rounded-lg text-xs text-silver">
                     <span>${v.name} · <span class="text-muted">${formatCurrency(v.price)}</span></span>
-                    <button type="button" onclick="removeVariation('${cat.id}', '${v.id}')" class="text-neutral-600 hover:text-red-400">✕</button>
+                    <button type="button" onclick="removeVariation('${cat.id}', '${v.id}')" class="text-neutral-500 hover:text-imperial">✕</button>
                   </span>
                 `).join('')}
               </div>`;
@@ -2030,15 +3020,15 @@
                 <span class="text-xs font-semibold text-silver">${cat.name}</span>
                 ${cat.variations.length === 0 ? `<span class="text-[11px] text-muted ml-2">${formatCurrency(cat.basePrice)}</span>` : ''}
               </div>
-              <button type="button" onclick="removeCategory('${cat.id}')" class="text-[11px] text-muted hover:text-red-400 transition">Remover</button>
+              <button type="button" onclick="removeCategory('${cat.id}')" class="text-[11px] text-muted hover:text-imperial transition">Remover</button>
             </div>
 
             ${variationsHTML}
 
             <form onsubmit="addVariation(event, '${cat.id}')" class="flex gap-2 pt-1">
-              <input type="text" name="varName" required placeholder="Nova variação (ex: Degradê)" class="flex-1 bg-charcoal border border-stroke rounded-lg px-3 py-1.5 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
-              <input type="number" step="0.01" min="0" name="varPrice" required placeholder="R$" class="w-24 bg-charcoal border border-stroke rounded-lg px-3 py-1.5 text-xs text-silver placeholder-neutral-600 focus:outline-none focus:border-neutral-500" />
-              <button type="submit" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-neutral-800 border border-stroke text-silver text-xs transition">+ Variação</button>
+              <input type="text" name="varName" required placeholder="Nova variação (ex: Degradê)" class="flex-1 bg-charcoal border border-stroke rounded-lg px-3 py-1.5 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+              <input type="number" step="0.01" min="0" name="varPrice" required placeholder="R$" class="w-24 bg-charcoal border border-stroke rounded-lg px-3 py-1.5 text-xs text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500" />
+              <button type="submit" class="px-3 py-1.5 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-xs transition">+ Variação</button>
             </form>
           `;
           catList.appendChild(card);
@@ -2052,7 +3042,7 @@
         : appState.config.extras.map(ext => `
             <div class="flex items-center justify-between bg-obsidian border border-stroke px-3.5 py-2 rounded-xl text-xs">
               <span class="text-silver">${ext.name} <span class="text-muted ml-1.5">${formatCurrency(ext.price)}</span></span>
-              <button type="button" onclick="removeExtra('${ext.id}')" class="text-neutral-600 hover:text-red-400">✕</button>
+              <button type="button" onclick="removeExtra('${ext.id}')" class="text-neutral-500 hover:text-imperial">✕</button>
             </div>
           `).join('');
 
@@ -2063,7 +3053,7 @@
         : appState.config.products.map(prod => `
             <div class="flex items-center justify-between bg-obsidian border border-stroke px-3.5 py-2 rounded-xl text-xs">
               <span class="text-silver">${prod.name} <span class="text-muted ml-1.5">${formatCurrency(prod.price)}</span></span>
-              <button type="button" onclick="removeProduct('${prod.id}')" class="text-neutral-600 hover:text-red-400">✕</button>
+              <button type="button" onclick="removeProduct('${prod.id}')" class="text-neutral-500 hover:text-imperial">✕</button>
             </div>
           `).join('');
 
@@ -2074,7 +3064,7 @@
         : appState.config.payments.map(pay => `
             <span class="inline-flex items-center gap-2 bg-obsidian border border-stroke px-3 py-1.5 rounded-xl text-xs text-silver">
               ${pay.name}
-              <button type="button" onclick="removePaymentMethod('${pay.id}')" class="text-neutral-600 hover:text-red-400">✕</button>
+              <button type="button" onclick="removePaymentMethod('${pay.id}')" class="text-neutral-500 hover:text-imperial">✕</button>
             </span>
           `).join('');
 
@@ -2090,7 +3080,7 @@
         : appState.config.timeSlots.map(slot => `
             <span class="inline-flex items-center gap-1.5 bg-obsidian border border-stroke px-2.5 py-1 rounded-lg text-xs font-mono text-silver">
               ${slot}
-              <button type="button" onclick="removeTimeSlot('${slot}')" class="text-neutral-600 hover:text-red-400 font-sans">✕</button>
+              <button type="button" onclick="removeTimeSlot('${slot}')" class="text-neutral-500 hover:text-imperial font-sans">✕</button>
             </span>
           `).join('');
 
@@ -2195,6 +3185,7 @@
 
     function removeProduct(id) {
       appState.config.products = appState.config.products.filter(p => p.id !== id);
+      appState.stock.items.forEach(i => { if (i.productId === id) i.productId = null; }); // desvincula do estoque
       delete menuSelection.productQuantities[id];
       saveState();
       renderConfig();
@@ -2413,9 +3404,24 @@
       remote.appointments.forEach(a => byId.set(a.id, a));
       local.appointments.forEach(a => byId.set(a.id, a));
       const slots = [...new Set([...local.config.timeSlots, ...remote.config.timeSlots])].sort();
+
+      // Estoque: itens por id (vale o do lado mais novo), movimentações somadas, exclusões respeitadas
+      const deleted = new Set([...(local.stock?.deleted || []), ...(remote.stock?.deleted || [])]);
+      const older = newer === local ? remote : local;
+      const itemMap = new Map();
+      (older.stock?.items || []).forEach(i => itemMap.set(i.id, i));
+      (newer.stock?.items || []).forEach(i => itemMap.set(i.id, i));
+      const mvMap = new Map();
+      [...(remote.stock?.movements || []), ...(local.stock?.movements || [])].forEach(m => mvMap.set(m.id, m));
+
       return normalizeState({
         config: { ...structuredClone(newer.config), timeSlots: slots },
         appointments: [...byId.values()],
+        stock: {
+          items: [...itemMap.values()].filter(i => !deleted.has(i.id)),
+          movements: [...mvMap.values()].filter(m => !deleted.has(m.itemId)),
+          deleted: [...deleted]
+        },
         meta: { updatedAt: new Date().toISOString() }
       });
     }
@@ -2423,6 +3429,7 @@
     function afterStateReplaced() {
       updateEmptyCatalogHint();
       updateDevInspector();
+      updateStockBadge();
       renderActiveTab();
     }
 
@@ -2762,7 +3769,7 @@
         // --- gesto de página (trocar aba / puxar para atualizar) ---
         if (e.touches.length !== 1) { g = null; return; }
         const t = e.touches[0];
-        const blocked = !!e.target.closest('input,select,textarea,canvas,label,#confirm-modal,[data-swipe-row]') || inHorizontalScroller(e.target);
+        const blocked = !!e.target.closest('input,select,textarea,canvas,label,#confirm-modal,#stock-modal,[data-swipe-row]') || inHorizontalScroller(e.target);
         g = { x: t.clientX, y: t.clientY, time: Date.now(), blocked, atTop: window.scrollY <= 0, mode: null, d: 0 };
       }, { passive: true });
 
@@ -2865,7 +3872,8 @@
     // =========================================================================
     function setupPwa() {
       try {
-        const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><rect width="512" height="512" fill="#0D0D0D"/><g transform="translate(96 96) scale(10)" fill="none"><path d="M5 22L3.5 11L10.5 15.5L16 8L21.5 15.5L28.5 11L27 22H5Z" fill="#8B151B" stroke="#D4D4D4" stroke-width="1.6" stroke-linejoin="round"/><path d="M6 25H26" stroke="#D4D4D4" stroke-width="1.8" stroke-linecap="round"/><circle cx="16" cy="5.5" r="1.3" fill="#D4D4D4"/><circle cx="3.5" cy="9.5" r="1.1" fill="#D4D4D4"/><circle cx="28.5" cy="9.5" r="1.1" fill="#D4D4D4"/></g></svg>`;
+        const logo = document.getElementById('brand-logo');
+        if (!logo) return;
         const img = new Image();
         img.onload = () => {
           const png = size => {
@@ -2875,6 +3883,11 @@
             return c.toDataURL('image/png');
           };
           const icon192 = png(192), icon512 = png(512);
+
+          const fav = document.createElement('link');
+          fav.rel = 'icon';
+          fav.href = png(64);
+          document.head.appendChild(fav);
 
           const touch = document.createElement('link');
           touch.rel = 'apple-touch-icon';
@@ -2886,8 +3899,8 @@
             short_name: 'Imperial',
             display: 'standalone',
             orientation: 'portrait',
-            background_color: '#0D0D0D',
-            theme_color: '#0D0D0D',
+            background_color: '#D5D8DC',
+            theme_color: '#D5D8DC',
             icons: [
               { src: icon192, sizes: '192x192', type: 'image/png', purpose: 'any' },
               { src: icon512, sizes: '512x512', type: 'image/png', purpose: 'any' }
@@ -2898,7 +3911,7 @@
           link.href = 'data:application/manifest+json,' + encodeURIComponent(JSON.stringify(manifest));
           document.head.appendChild(link);
         };
-        img.src = 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+        img.src = logo.src;
       } catch (e) { /* PWA é opcional */ }
     }
 
@@ -2906,6 +3919,7 @@
       document.getElementById('form-date').value = getTodayISO();
       document.getElementById('agenda-date-picker').value = getTodayISO();
       updateEmptyCatalogHint();
+      updateStockBadge();
       switchTab('tab-menu');
       refreshSyncBadge();
       setupPwa();
