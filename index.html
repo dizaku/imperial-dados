@@ -190,8 +190,11 @@
           <button onclick="switchTab('tab-stock')" id="nav-tab-stock" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
             4. Estoque<span id="stock-badge-top" class="hidden ml-1.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold align-middle inline-flex items-center justify-center"></span>
           </button>
+          <button onclick="switchTab('tab-clients')" id="nav-tab-clients" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
+            5. Clientes
+          </button>
           <button onclick="switchTab('tab-config')" id="nav-tab-config" class="nav-btn px-3.5 py-2 rounded-lg text-xs font-medium transition-all">
-            5. Config
+            6. Config
           </button>
         </nav>
         </div>
@@ -201,7 +204,7 @@
 
   <!-- Barra de navegação inferior (celular) -->
   <nav id="bottom-nav" class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-obsidian/95 backdrop-blur-md border-t border-stroke" aria-label="Navegação Principal">
-    <div class="grid grid-cols-5 px-1 pt-1.5 pb-1.5">
+    <div class="grid grid-cols-6 px-0.5 pt-1.5 pb-1.5">
       <button onclick="switchTab('tab-menu')" id="bnav-tab-menu" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
         <span class="bnav-pill w-14 h-7 rounded-full flex items-center justify-center">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 5v14M5 12h14"/></svg>
@@ -226,6 +229,12 @@
           <span id="stock-badge-bottom" class="hidden absolute -top-1 right-1 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-white text-[9px] font-bold flex items-center justify-center"></span>
         </span>
         <span class="text-[10px] font-medium">Estoque</span>
+      </button>
+      <button onclick="switchTab('tab-clients')" id="bnav-tab-clients" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
+        <span class="bnav-pill relative w-12 h-7 rounded-full flex items-center justify-center">
+          <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 20h5v-2a4 4 0 00-3-3.87M9 20H4v-2a4 4 0 013-3.87m6-5.13a4 4 0 11-8 0 4 4 0 018 0zm6 0a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+        </span>
+        <span class="text-[10px] font-medium">Clientes</span>
       </button>
       <button onclick="switchTab('tab-config')" id="bnav-tab-config" class="bnav-btn flex flex-col items-center gap-1 py-1 text-muted">
         <span class="bnav-pill w-14 h-7 rounded-full flex items-center justify-center">
@@ -301,14 +310,40 @@
             </div>
           </div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label class="block text-xs text-muted mb-1.5">Nome do Cliente</label>
-              <input type="text" id="form-name" required placeholder="Nome completo ou apelido" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+          <div class="space-y-4">
+            <!-- Buscar cliente já cadastrado -->
+            <div class="relative">
+              <label class="block text-xs text-muted mb-1.5">Buscar cliente cadastrado <span class="text-neutral-500">(opcional)</span></label>
+              <input type="text" id="client-search" oninput="onClientSearch()" onfocus="onClientSearch()" autocomplete="off" placeholder="Digite o nome ou telefone…" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+              <div id="client-search-results" class="hidden absolute left-0 right-0 top-full mt-1 z-20 bg-charcoal border border-stroke rounded-xl shadow-lg max-h-60 overflow-y-auto"></div>
             </div>
-            <div>
-              <label class="block text-xs text-muted mb-1.5">Contato <span class="text-neutral-500">(opcional)</span></label>
-              <input type="text" id="form-contact" placeholder="(00) 00000-0000" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+            <div id="client-selected-chip" class="hidden items-center justify-between gap-3 bg-olive-soft border border-olive/30 rounded-xl px-3.5 py-2 text-xs">
+              <span class="text-silver min-w-0 truncate">Cliente cadastrado: <b id="client-selected-name"></b> <span id="client-selected-meta" class="text-muted"></span></span>
+              <button type="button" onclick="clearSelectedClient()" class="shrink-0 text-muted hover:text-imperial transition">Trocar ✕</button>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+              <div>
+                <label class="block text-xs text-muted mb-1.5">Nome do Cliente</label>
+                <input type="text" id="form-name" required oninput="onFormNameInput()" placeholder="Nome completo ou apelido" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+              </div>
+              <div>
+                <label class="block text-xs text-muted mb-1.5">Contato <span class="text-neutral-500">(opcional)</span></label>
+                <input type="text" id="form-contact" placeholder="(00) 00000-0000" class="w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+              </div>
+            </div>
+
+            <!-- Registro opcional na lista de clientes -->
+            <div class="space-y-2.5">
+              <label class="flex items-center gap-2 text-xs text-silver cursor-pointer">
+                <input type="checkbox" id="form-register-client" onchange="onRegisterClientToggle()" class="rounded bg-obsidian border-stroke text-imperial focus:ring-0" />
+                <span id="form-register-label">Registrar na lista de clientes</span>
+              </label>
+              <label class="flex items-center gap-2 text-xs text-silver cursor-pointer">
+                <input type="checkbox" id="form-client-note-toggle" onchange="toggleClientNoteBox()" class="rounded bg-obsidian border-stroke text-imperial focus:ring-0" />
+                <span>Adicionar observação do cliente</span>
+              </label>
+              <textarea id="form-client-note" rows="2" maxlength="300" placeholder="Ex: gosta de degradê baixo, prefere atendimento às quintas…" class="hidden w-full bg-obsidian border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition"></textarea>
             </div>
           </div>
         </div>
@@ -360,19 +395,22 @@
         <div class="p-6 bg-obsidian/40 rounded-b-2xl space-y-5">
           <div id="menu-summary-list" class="text-xs text-muted flex flex-wrap gap-x-3 gap-y-1"></div>
 
-          <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 items-end">
-            <div>
-              <label class="block text-xs text-muted mb-1.5">Forma de Pagamento</label>
-              <div id="menu-payments-container" class="flex flex-wrap gap-2"></div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Valor Total (R$)</label>
+            <div class="relative">
+              <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">R$</span>
+              <input type="number" step="0.01" min="0" id="form-total" required value="0.00" oninput="updateSplitRemaining()" class="w-full bg-obsidian border border-stroke rounded-xl pl-10 pr-4 py-2.5 text-base font-semibold text-silver focus:outline-none focus:border-neutral-500 transition" />
             </div>
+          </div>
 
-            <div>
-              <label class="block text-xs text-muted mb-1.5">Valor Total (R$)</label>
-              <div class="relative">
-                <span class="absolute left-3.5 top-1/2 -translate-y-1/2 text-muted text-sm">R$</span>
-                <input type="number" step="0.01" min="0" id="form-total" required value="0.00" class="w-full bg-obsidian border border-stroke rounded-xl pl-10 pr-4 py-2.5 text-base font-semibold text-silver focus:outline-none focus:border-neutral-500 transition" />
-              </div>
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-3">
+              <label class="block text-xs text-muted">Forma de Pagamento</label>
+              <button type="button" id="btn-split-payment" onclick="toggleSplitPayment()" class="text-[11px] font-medium text-silver hover:text-imperial underline transition">Dividir pagamento</button>
             </div>
+            <div id="menu-payments-container" class="flex flex-wrap gap-2"></div>
+            <div id="menu-split-container" class="hidden space-y-2"></div>
+            <p id="menu-split-remaining" class="hidden text-xs font-medium"></p>
           </div>
 
           <button type="submit" id="form-submit-btn" class="w-full py-3 px-5 rounded-xl bg-imperial hover:bg-imperial-hover active:scale-[0.99] text-white font-semibold text-sm tracking-wide transition">
@@ -663,7 +701,7 @@
           <button type="button" id="stock-f-all" onclick="setStockFilter('type','all')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Todos</button>
           <button type="button" id="stock-f-produto" onclick="setStockFilter('type','produto')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Produtos</button>
           <button type="button" id="stock-f-material" onclick="setStockFilter('type','material')" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Materiais</button>
-          <button type="button" id="stock-f-alert" onclick="setStockFilter('alerts', !stockFilter.alerts)" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Só alertas</button>
+          <button type="button" id="stock-f-alert" onclick="setStockFilter('alerts', !stockFilter.alerts)" class="stock-f-btn whitespace-nowrap px-3.5 py-1.5 rounded-lg text-xs font-medium transition">Em alerta</button>
         </div>
       </div>
 
@@ -671,7 +709,47 @@
     </section>
 
     <!-- ===================================================================== -->
-    <!-- PÁGINA 5: CONFIGURAÇÕES (COM SUB-ABAS PARA NÃO POLUIR A TELA)         -->
+    <!-- PÁGINA 5: CLIENTES                                                    -->
+    <!-- ===================================================================== -->
+    <section id="tab-clients" class="tab-content hidden space-y-6">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <h2 class="text-lg font-semibold text-silver">Clientes</h2>
+          <p class="text-xs text-muted mt-0.5">Cadastro com observações e histórico de lançamentos de cada cliente.</p>
+        </div>
+        <button type="button" onclick="openClientDetail()" class="self-start px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">+ Novo cliente</button>
+      </div>
+
+      <div class="grid grid-cols-3 gap-3">
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Cadastrados</span>
+          <span id="clients-sum-total" class="text-xl font-bold text-silver">0</span>
+        </div>
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Atendidos no mês</span>
+          <span id="clients-sum-month" class="text-xl font-bold text-silver">0</span>
+        </div>
+        <div class="bg-charcoal border border-stroke rounded-2xl p-4">
+          <span class="text-[11px] text-muted block">Sem voltar há 30+ dias</span>
+          <span id="clients-sum-away" class="text-xl font-bold text-silver">0</span>
+        </div>
+      </div>
+
+      <div class="flex flex-col sm:flex-row gap-2.5">
+        <input type="search" id="clients-search" oninput="setClientFilter('q', this.value)" placeholder="Buscar por nome, telefone ou observação…" class="flex-1 w-full bg-charcoal border border-stroke rounded-xl px-3.5 py-2.5 text-sm text-silver placeholder-neutral-500 focus:outline-none focus:border-neutral-500 transition" />
+        <select id="clients-sort" onchange="setClientFilter('sort', this.value)" class="bg-charcoal border border-stroke rounded-xl px-3.5 py-2.5 text-xs font-medium text-silver focus:outline-none focus:border-neutral-500">
+          <option value="name">Nome (A–Z)</option>
+          <option value="recent">Visita mais recente</option>
+          <option value="visits">Mais visitas</option>
+          <option value="spent">Quem mais gastou</option>
+        </select>
+      </div>
+
+      <div id="clients-list" class="grid grid-cols-1 lg:grid-cols-2 gap-3"></div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- PÁGINA 6: CONFIGURAÇÕES (COM SUB-ABAS PARA NÃO POLUIR A TELA)         -->
     <!-- ===================================================================== -->
     <section id="tab-config" class="tab-content hidden max-w-3xl mx-auto space-y-6">
       
@@ -929,6 +1007,10 @@
         }
       },
       appointments: [], // { id, date, time, clientName, contact, categoryId, categoryName, variationId, variationName, extras: [], products: [], total, paymentMethod }
+      clients: {
+        items: [],      // { id, name, contact, note, createdAt, updatedAt }  (histórico = lançamentos com clientId)
+        deleted: []     // ids excluídos (não "ressuscitam" ao sincronizar)
+      },
       stock: {
         items: [],      // { id, name, type: 'produto'|'material', unit, minQty, cost, price, productId, supplier, note }
         movements: [],  // { id, itemId, date, type: 'initial'|'in'|'out'|'sale'|'adjust', delta, note, ref }
@@ -950,7 +1032,9 @@
       variationId: null,
       extraIds: [],
       productQuantities: {},
-      paymentMethod: null
+      paymentMethod: null,
+      payments: [],      // pagamento dividido: [{ method, amount }]
+      split: false
     };
 
     let chartInstances = {
@@ -964,8 +1048,35 @@
     // =========================================================================
     // PERSISTÊNCIA & UTILITÁRIOS
     // =========================================================================
+    // ----- utilitários de nome / vínculo produto ↔ estoque -----
+    function normName(s) {
+      return String(s ?? '').trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    }
+
+    // Todo produto vendável precisa ter um item de estoque vinculado (baixa automática).
+    // Idempotente e determinístico (id fixo), então dois aparelhos chegam ao mesmo resultado.
+    function ensureProductStockLinks(st) {
+      const deleted = new Set(st.stock.deleted || []);
+      const items = st.stock.items;
+      st.config.products.forEach(p => {
+        let item = items.find(i => i.productId === p.id);
+        if (item) { item.price = Number(p.price) || 0; return; }
+        const nm = normName(p.name);
+        item = items.find(i => !i.productId && i.type === 'produto' && normName(i.name) === nm);
+        if (item) { item.productId = p.id; item.price = Number(p.price) || 0; return; }
+        const id = 'stk_p_' + p.id;
+        if (deleted.has(id) || items.some(i => i.id === id)) return;
+        items.push({
+          id, name: p.name, type: 'produto', unit: 'un', minQty: 0, cost: 0,
+          price: Number(p.price) || 0, productId: p.id, supplier: '',
+          note: 'Criado automaticamente a partir do cadastro de produtos', createdAt: new Date().toISOString()
+        });
+      });
+      return st;
+    }
+
     function normalizeState(parsed) {
-      return {
+      return ensureProductStockLinks({
         config: {
           categories: Array.isArray(parsed?.config?.categories) ? parsed.config.categories : [],
           extras: Array.isArray(parsed?.config?.extras) ? parsed.config.extras : [],
@@ -984,8 +1095,12 @@
           movements: Array.isArray(parsed?.stock?.movements) ? parsed.stock.movements : [],
           deleted: Array.isArray(parsed?.stock?.deleted) ? parsed.stock.deleted : []
         },
+        clients: {
+          items: Array.isArray(parsed?.clients?.items) ? parsed.clients.items : [],
+          deleted: Array.isArray(parsed?.clients?.deleted) ? parsed.clients.deleted : []
+        },
         meta: { updatedAt: parsed?.meta?.updatedAt || null }
-      };
+      });
     }
 
     function loadState() {
@@ -1000,6 +1115,7 @@
 
     // opts.silent = não marca como "alterado" (usado ao baixar do GitHub) e não dispara auto-sync
     function saveState(opts = {}) {
+      ensureProductStockLinks(appState);
       if (!opts.silent) {
         appState.meta = appState.meta || {};
         appState.meta.updatedAt = new Date().toISOString();
@@ -1109,13 +1225,14 @@
     // =========================================================================
     // NAVEGAÇÃO ENTRE PÁGINAS E SUB-ABAS
     // =========================================================================
-    const TAB_ORDER = ['tab-menu', 'tab-agenda', 'tab-dashboard', 'tab-stock', 'tab-config'];
+    const TAB_ORDER = ['tab-menu', 'tab-agenda', 'tab-dashboard', 'tab-stock', 'tab-clients', 'tab-config'];
 
     function renderActiveTab() {
       if (activeTab === 'tab-menu') renderMenu();
       if (activeTab === 'tab-agenda') renderAgenda();
       if (activeTab === 'tab-dashboard') renderDashboard();
       if (activeTab === 'tab-stock') renderStock();
+      if (activeTab === 'tab-clients') renderClients();
       if (activeTab === 'tab-config') renderConfig();
     }
 
@@ -1306,7 +1423,7 @@
             ? 'bg-graphite border-neutral-500 text-silver'
             : 'bg-obsidian border-stroke text-muted hover:text-silver'
         }`;
-        onlyProdBtn.textContent = 'Só Produto';
+        onlyProdBtn.textContent = 'Produtos';
         servicesContainer.appendChild(onlyProdBtn);
       }
 
@@ -1333,24 +1450,31 @@
         });
       }
 
-      // 3. Produtos
+      // 3. Produtos (somente os vinculados ao estoque: cada venda dá baixa automática)
       const productsContainer = document.getElementById('menu-products-container');
       productsContainer.innerHTML = '';
-      if (appState.config.products.length === 0) {
-        productsContainer.innerHTML = `<p class="text-xs text-muted italic">Nenhum produto cadastrado.</p>`;
+      const stockQty = stockQtyMap();
+      const sellable = appState.config.products
+        .map(prod => ({ prod, item: appState.stock.items.find(i => i.productId === prod.id) }))
+        .filter(x => x.item);
+      if (sellable.length === 0) {
+        productsContainer.innerHTML = `<p class="text-xs text-muted italic">Nenhum produto no estoque. Cadastre em Estoque (tipo Produto) para vender.</p>`;
       } else {
-        appState.config.products.forEach(prod => {
+        sellable.forEach(({ prod, item }) => {
           const qty = menuSelection.productQuantities[prod.id] || 0;
+          const avail = stockQty[item.id] || 0;
+          const short = qty > avail;
           const row = document.createElement('div');
-          row.className = `flex items-center justify-between px-3.5 py-2 rounded-xl border text-xs transition ${
+          row.className = `flex items-center justify-between gap-3 px-3.5 py-2 rounded-xl border text-xs transition ${
             qty > 0 ? 'bg-obsidian border-neutral-600' : 'bg-obsidian/60 border-stroke'
           }`;
           row.innerHTML = `
-            <div>
-              <span class="font-medium text-silver">${prod.name}</span>
+            <div class="min-w-0">
+              <span class="font-medium text-silver">${esc(prod.name)}</span>
               <span class="text-muted ml-2">${formatCurrency(prod.price)}</span>
+              <span class="block text-[10px] ${short || avail <= 0 ? 'text-imperial' : 'text-muted'}">Estoque: ${fmtQty(avail)} ${esc(item.unit)}${short ? ' · insuficiente' : ''}</span>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex items-center gap-2 shrink-0">
               <button type="button" onclick="changeProductQty('${prod.id}', -1)" class="w-6 h-6 rounded-lg bg-charcoal hover:bg-graphite border border-stroke text-silver flex items-center justify-center">−</button>
               <span class="w-4 text-center font-mono text-silver">${qty}</span>
               <button type="button" onclick="changeProductQty('${prod.id}', 1)" class="w-6 h-6 rounded-lg bg-charcoal hover:bg-graphite border border-stroke text-silver flex items-center justify-center">+</button>
@@ -1360,29 +1484,8 @@
         });
       }
 
-      // 4. Formas de Pagamento
-      const paymentsContainer = document.getElementById('menu-payments-container');
-      paymentsContainer.innerHTML = '';
-      if (appState.config.payments.length === 0) {
-        paymentsContainer.innerHTML = `<p class="text-xs text-muted italic">Nenhuma forma cadastrada.</p>`;
-      } else {
-        if (!menuSelection.paymentMethod && appState.config.payments.length > 0) {
-          menuSelection.paymentMethod = appState.config.payments[0].name;
-        }
-        appState.config.payments.forEach(pay => {
-          const isSelected = menuSelection.paymentMethod === pay.name;
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          btn.onclick = () => selectMenuPayment(pay.name);
-          btn.className = `px-3 py-1.5 rounded-xl border text-xs font-medium transition ${
-            isSelected
-              ? 'bg-imperial border-imperial text-white'
-              : 'bg-obsidian border-stroke text-muted hover:text-silver'
-          }`;
-          btn.textContent = pay.name;
-          paymentsContainer.appendChild(btn);
-        });
-      }
+      // 4. Formas de Pagamento (única ou dividida)
+      renderMenuPayments();
 
       updateExtrasProductsBadge();
       recalculateMenuTotal();
@@ -1456,6 +1559,11 @@
     function changeProductQty(prodId, delta) {
       const current = menuSelection.productQuantities[prodId] || 0;
       const next = Math.max(0, current + delta);
+      if (delta > 0) {
+        const item = appState.stock.items.find(i => i.productId === prodId);
+        const avail = item ? (stockQtyMap()[item.id] || 0) : 0;
+        if (next > avail) showToast(`Atenção: estoque de ${item ? item.name : 'produto'} é ${fmtQty(avail)} — o saldo ficará negativo.`);
+      }
       if (next === 0) delete menuSelection.productQuantities[prodId];
       else menuSelection.productQuantities[prodId] = next;
       renderMenu();
@@ -1464,6 +1572,134 @@
     function selectMenuPayment(name) {
       menuSelection.paymentMethod = name;
       renderMenu();
+    }
+
+    // ----- Pagamento (único ou dividido) -----
+    const r2 = n => Math.round((Number(n) || 0) * 100) / 100;
+    const currentMenuTotal = () => parseFloat(document.getElementById('form-total').value) || 0;
+
+    function renderMenuPayments() {
+      const single = document.getElementById('menu-payments-container');
+      const splitBox = document.getElementById('menu-split-container');
+      const btn = document.getElementById('btn-split-payment');
+      const methods = appState.config.payments;
+      single.innerHTML = '';
+      splitBox.innerHTML = '';
+
+      if (methods.length === 0) {
+        single.classList.remove('hidden');
+        splitBox.classList.add('hidden');
+        btn.classList.add('hidden');
+        single.innerHTML = `<p class="text-xs text-muted italic">Nenhuma forma cadastrada.</p>`;
+        updateSplitRemaining();
+        return;
+      }
+      btn.classList.remove('hidden');
+      btn.textContent = menuSelection.split ? 'Pagamento único' : 'Dividir pagamento';
+      if (!menuSelection.paymentMethod) menuSelection.paymentMethod = methods[0].name;
+      single.classList.toggle('hidden', menuSelection.split);
+      splitBox.classList.toggle('hidden', !menuSelection.split);
+
+      if (!menuSelection.split) {
+        methods.forEach(pay => {
+          const isSelected = menuSelection.paymentMethod === pay.name;
+          const b = document.createElement('button');
+          b.type = 'button';
+          b.onclick = () => selectMenuPayment(pay.name);
+          b.className = `px-3 py-1.5 rounded-xl border text-xs font-medium transition ${
+            isSelected ? 'bg-imperial border-imperial text-white' : 'bg-obsidian border-stroke text-muted hover:text-silver'
+          }`;
+          b.textContent = pay.name;
+          single.appendChild(b);
+        });
+      } else {
+        if (menuSelection.payments.length < 2) {
+          menuSelection.payments = [{ method: menuSelection.paymentMethod, amount: currentMenuTotal() }];
+        }
+        const FIELDP = 'bg-obsidian border border-stroke rounded-xl px-3 py-2 text-xs text-silver focus:outline-none focus:border-neutral-500';
+        splitBox.innerHTML = menuSelection.payments.map((p, i) => {
+          const names = methods.map(m => m.name);
+          if (p.method && !names.includes(p.method)) names.push(p.method);
+          return `
+            <div class="flex items-center gap-2">
+              <select onchange="setSplitMethod(${i}, this.value)" class="flex-1 min-w-0 ${FIELDP}">
+                ${names.map(n => `<option value="${esc(n)}" ${n === p.method ? 'selected' : ''}>${esc(n)}</option>`).join('')}
+              </select>
+              <div class="relative w-32 shrink-0">
+                <span class="absolute left-3 top-1/2 -translate-y-1/2 text-muted text-xs">R$</span>
+                <input type="number" step="0.01" min="0" inputmode="decimal" value="${p.amount === '' ? '' : r2(p.amount).toFixed(2)}" oninput="setSplitAmount(${i}, this.value)" class="w-full pl-8 pr-2 ${FIELDP}" />
+              </div>
+              <button type="button" onclick="removeSplitRow(${i})" ${menuSelection.payments.length <= 2 ? 'disabled' : ''} class="w-7 h-7 shrink-0 rounded-lg text-muted hover:text-imperial disabled:opacity-30 disabled:hover:text-muted transition" title="Remover">✕</button>
+            </div>`;
+        }).join('') + `<button type="button" onclick="addSplitRow()" class="text-[11px] font-medium text-silver hover:text-imperial underline transition">+ Adicionar forma</button>`;
+      }
+      updateSplitRemaining();
+    }
+
+    function toggleSplitPayment() {
+      const methods = appState.config.payments;
+      if (!methods.length) return;
+      if (!menuSelection.split) {
+        const total = currentMenuTotal();
+        const m1 = menuSelection.paymentMethod || methods[0].name;
+        const m2 = (methods.find(m => m.name !== m1) || methods[0]).name;
+        const half = r2(total / 2);
+        menuSelection.payments = [{ method: m1, amount: half }, { method: m2, amount: r2(total - half) }];
+        menuSelection.split = true;
+      } else {
+        menuSelection.paymentMethod = menuSelection.payments[0]?.method || menuSelection.paymentMethod;
+        menuSelection.split = false;
+      }
+      renderMenuPayments();
+    }
+
+    function splitDiff() {
+      const sum = menuSelection.payments.reduce((a, p) => a + (parseFloat(p.amount) || 0), 0);
+      return r2(currentMenuTotal() - sum);
+    }
+
+    function setSplitMethod(i, name) { if (menuSelection.payments[i]) menuSelection.payments[i].method = name; }
+    function setSplitAmount(i, val) {
+      if (menuSelection.payments[i]) menuSelection.payments[i].amount = val === '' ? '' : parseFloat(val);
+      updateSplitRemaining();
+    }
+    function addSplitRow() {
+      const used = menuSelection.payments.map(p => p.method);
+      const next = appState.config.payments.find(m => !used.includes(m.name)) || appState.config.payments[0];
+      menuSelection.payments.push({ method: next.name, amount: Math.max(0, splitDiff()) });
+      renderMenuPayments();
+    }
+    function removeSplitRow(i) {
+      if (menuSelection.payments.length <= 2) return;
+      menuSelection.payments.splice(i, 1);
+      renderMenuPayments();
+    }
+    function fillSplitRemaining() {
+      const diff = splitDiff();
+      const last = menuSelection.payments[menuSelection.payments.length - 1];
+      last.amount = Math.max(0, r2((parseFloat(last.amount) || 0) + diff));
+      renderMenuPayments();
+    }
+    function updateSplitRemaining() {
+      const el = document.getElementById('menu-split-remaining');
+      if (!el) return;
+      if (!menuSelection.split) { el.classList.add('hidden'); return; }
+      const diff = splitDiff();
+      el.classList.remove('hidden');
+      const fix = `<button type="button" onclick="fillSplitRemaining()" class="ml-2 underline text-muted hover:text-silver font-normal">ajustar na última forma</button>`;
+      if (Math.abs(diff) < 0.005) el.innerHTML = `<span class="text-olive-light">✓ A soma dos pagamentos confere com o total</span>`;
+      else if (diff > 0) el.innerHTML = `<span class="text-amber-700">Faltam ${formatCurrency(diff)}</span>${fix}`;
+      else el.innerHTML = `<span class="text-imperial">Passou ${formatCurrency(-diff)} do total</span>${fix}`;
+    }
+
+    // Compatível com lançamentos antigos (que só tinham paymentMethod)
+    function getAppPayments(app) {
+      if (Array.isArray(app.payments) && app.payments.length) return app.payments;
+      return [{ method: app.paymentMethod || 'Outros', amount: Number(app.total) || 0 }];
+    }
+    function paymentBadges(app, textCls = 'text-[11px]') {
+      const pays = getAppPayments(app);
+      return pays.map(p => `<span class="inline-block px-2 py-0.5 rounded-md bg-graphite border border-stroke ${textCls} text-silver whitespace-nowrap">${esc(p.method)}${pays.length > 1 ? ' · ' + formatCurrency(p.amount) : ''}</span>`).join('');
     }
 
     function recalculateMenuTotal() {
@@ -1503,6 +1739,7 @@
       });
 
       document.getElementById('form-total').value = total.toFixed(2);
+      updateSplitRemaining();
       const summaryEl = document.getElementById('menu-summary-list');
       summaryEl.innerHTML = summaryParts.length > 0
         ? summaryParts.map(item => `<span class="bg-obsidian border border-stroke px-2.5 py-1 rounded-lg text-[11px] text-silver">${item}</span>`).join('')
@@ -1553,6 +1790,9 @@
       document.getElementById('form-submit-btn').textContent = 'Salvar Lançamento';
       document.getElementById('form-name').value = '';
       document.getElementById('form-contact').value = '';
+      clearClientForm();
+      menuSelection.split = false;
+      menuSelection.payments = [];
       document.getElementById('form-time-custom').value = '';
       toggleCustomTimeMode(false);
       toggleExtrasAccordion(false);
@@ -1582,9 +1822,26 @@
         showToast('Informe o nome do cliente.');
         return;
       }
-      if (appState.config.payments.length === 0 || !menuSelection.paymentMethod) {
-        showToast('Cadastre e selecione uma Forma de Pagamento em Config.');
+      if (appState.config.payments.length === 0) {
+        showToast('Cadastre uma Forma de Pagamento em Config.');
         return;
+      }
+      let payments;
+      if (menuSelection.split) {
+        payments = menuSelection.payments
+          .map(p => ({ method: p.method, amount: r2(p.amount) }))
+          .filter(p => p.method && p.amount > 0);
+        const sum = r2(payments.reduce((a, p) => a + p.amount, 0));
+        if (payments.length === 0 || Math.abs(sum - total) > 0.009) {
+          showToast(`A soma dos pagamentos (${formatCurrency(sum)}) precisa ser igual ao total (${formatCurrency(total)}).`);
+          return;
+        }
+      } else {
+        if (!menuSelection.paymentMethod) {
+          showToast('Selecione uma Forma de Pagamento.');
+          return;
+        }
+        payments = [{ method: menuSelection.paymentMethod, amount: total }];
       }
 
       if (isCustomTimeMode && document.getElementById('form-save-custom-slot').checked) {
@@ -1623,11 +1880,14 @@
         })
         .filter(Boolean);
 
+      const clientId = resolveClientForSave(clientName, document.getElementById('form-contact').value.trim());
+
       const record = {
         id: editingAppointmentId || uid('app'),
         date,
         time,
         clientName,
+        clientId,
         contact,
         categoryId,
         categoryName,
@@ -1636,7 +1896,8 @@
         extras: extrasList,
         products: productsList,
         total,
-        paymentMethod: menuSelection.paymentMethod
+        payments,
+        paymentMethod: [...new Set(payments.map(p => p.method))].join(' + ') // mantido p/ compatibilidade
       };
 
       if (editingAppointmentId) {
@@ -1674,7 +1935,17 @@
       (app.products || []).forEach(p => {
         menuSelection.productQuantities[p.id] = p.qty;
       });
-      menuSelection.paymentMethod = app.paymentMethod;
+      const pays = getAppPayments(app);
+      menuSelection.paymentMethod = pays[0].method;
+      menuSelection.split = pays.length > 1;
+      menuSelection.payments = pays.length > 1 ? pays.map(p => ({ method: p.method, amount: p.amount })) : [];
+
+      clearClientForm();
+      const linked = app.clientId ? findClient(app.clientId) : null;
+      if (linked) {
+        pickClient(linked.id);
+        document.getElementById('form-name').value = app.clientName;
+      }
 
       if (menuSelection.extraIds.length > 0 || Object.keys(menuSelection.productQuantities).length > 0) {
         toggleExtrasAccordion(true);
@@ -1682,6 +1953,7 @@
 
       renderMenu();
       document.getElementById('form-total').value = Number(app.total).toFixed(2);
+      updateSplitRemaining();
 
       // Ajustar horário
       if (appState.config.timeSlots.includes(app.time)) {
@@ -1758,7 +2030,7 @@
     function appServiceText(app) {
       return app.categoryName && app.categoryName !== '-'
         ? (app.variationName ? `${app.categoryName} (${app.variationName})` : app.categoryName)
-        : 'Só produto';
+        : 'Produtos';
     }
     const WEEKDAYS_SHORT = ['Dom', 'Seg', 'Ter', 'Qua', 'Qui', 'Sex', 'Sáb'];
     const WEEKDAYS_LONG = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
@@ -1974,7 +2246,7 @@
       // Legenda de cores
       const legend = appState.config.categories.map(c =>
         `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:${catColor(c.id)}"></span>${esc(c.name)}</span>`
-      ).join('') + `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#64748B"></span>Só produto</span>`;
+      ).join('') + `<span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm" style="background:#64748B"></span>Produtos</span>`;
       document.getElementById('agenda-legend').innerHTML = legend;
 
       renderAgendaDay(selectedDate);
@@ -2038,7 +2310,7 @@
               <td class="py-3 px-4 whitespace-nowrap text-muted">${esc(app.contact || '—')}</td>
               <td class="py-3 px-4 whitespace-nowrap font-semibold text-silver">${formatCurrency(app.total)}</td>
               <td class="py-3 px-4 whitespace-nowrap">
-                <span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[11px] text-silver">${esc(app.paymentMethod)}</span>
+                <div class="flex flex-wrap gap-1">${paymentBadges(app, 'text-[11px]')}</div>
               </td>
               <td class="py-3 px-4 text-right whitespace-nowrap space-x-2">
                 <button onclick="editAppointment('${app.id}')" class="text-[11px] text-muted hover:text-silver transition">Editar</button>
@@ -2061,7 +2333,7 @@
       const cards = list.map(app => {
         const service = app.categoryName && app.categoryName !== '-'
           ? (app.variationName ? `${app.categoryName} (${app.variationName})` : app.categoryName)
-          : 'Só produto';
+          : 'Produtos';
         const extras = (app.extras || []).map(e => e.name).join(', ');
         const prods = (app.products || []).map(p => `${p.qty}x ${p.name}`).join(', ');
         const phone = app.contact && app.contact !== '-' ? app.contact : '';
@@ -2086,7 +2358,7 @@
                 </div>
                 <div class="text-right shrink-0">
                   <p class="text-sm font-semibold text-silver">${formatCurrency(app.total)}</p>
-                  <span class="inline-block mt-1 px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[10px] text-silver">${esc(app.paymentMethod)}</span>
+                  <div class="mt-1 flex flex-wrap justify-end gap-1">${paymentBadges(app, 'text-[10px]')}</div>
                 </div>
               </div>
               ${phone ? `<a href="tel:${esc(tel)}" class="mt-3 inline-flex items-center gap-1.5 text-[11px] text-muted hover:text-silver">Ligar · ${esc(phone)}</a>` : ''}
@@ -2348,8 +2620,10 @@
       const payMap = {};
       appState.config.payments.forEach(p => { payMap[p.name] = 0; });
       filtered.forEach(app => {
-        const key = app.paymentMethod || 'Outros';
-        payMap[key] = (payMap[key] || 0) + (Number(app.total) || 0);
+        getAppPayments(app).forEach(pay => {
+          const key = pay.method || 'Outros';
+          payMap[key] = (payMap[key] || 0) + (Number(pay.amount) || 0);
+        });
       });
       const payEntries = Object.entries(payMap).filter(([, val]) => val > 0);
       renderPieCard({
@@ -2593,6 +2867,7 @@
                 <span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[10px] text-muted">${i.type === 'material' ? 'Material' : 'Produto'}</span>
                 <span class="px-2 py-0.5 rounded-md border text-[10px] font-medium ${st.cls}">${st.label}</span>
                 ${linked ? `<span class="px-2 py-0.5 rounded-md bg-graphite border border-stroke text-[10px] text-muted" title="Cada venda desconta do estoque automaticamente">Baixa automática</span>` : ''}
+                ${i.type === 'produto' && !linked ? `<span class="px-2 py-0.5 rounded-md bg-amber-100 border border-amber-300 text-[10px] text-amber-800" title="Edite o item para vincular a um produto de venda">Sem vínculo · não aparece nas vendas</span>` : ''}
               </div>
               ${meta ? `<p class="text-[11px] text-muted mt-1 truncate">${meta}</p>` : ''}
               ${i.note ? `<p class="text-[11px] text-neutral-500 mt-0.5 truncate">${esc(i.note)}</p>` : ''}
@@ -2651,6 +2926,7 @@
         .map(p => `<option value="${p.id}" ${item?.productId === p.id ? 'selected' : ''}>${esc(p.name)} · ${formatCurrency(p.price)}</option>`).join('');
       const type = item?.type || 'produto';
 
+      setTimeout(onStockTypeChange, 0);
       openStockModal(`
         <form onsubmit="saveStockItem(event, ${id ? `'${id}'` : 'null'})" class="space-y-4">
           <div>
@@ -2666,7 +2942,7 @@
           <div class="grid grid-cols-2 gap-3">
             <div>
               <label class="block text-xs text-muted mb-1.5">Tipo</label>
-              <select id="si-type" class="${FIELD}">
+              <select id="si-type" onchange="onStockTypeChange()" class="${FIELD}">
                 <option value="produto" ${type === 'produto' ? 'selected' : ''}>Produto (venda)</option>
                 <option value="material" ${type === 'material' ? 'selected' : ''}>Material (uso)</option>
               </select>
@@ -2696,19 +2972,19 @@
               <label class="block text-xs text-muted mb-1.5">Custo unitário (R$)</label>
               <input type="number" id="si-cost" step="0.01" min="0" value="${item ? Number(item.cost || 0).toFixed(2) : ''}" placeholder="0,00" inputmode="decimal" class="${FIELD}" />
             </div>
-            <div>
+            <div id="si-price-wrap">
               <label class="block text-xs text-muted mb-1.5">Preço de venda (R$)</label>
               <input type="number" id="si-price" step="0.01" min="0" value="${item && item.price ? Number(item.price).toFixed(2) : ''}" placeholder="opcional" inputmode="decimal" class="${FIELD}" />
             </div>
           </div>
 
-          <div>
-            <label class="block text-xs text-muted mb-1.5">Vincular a produto vendido <span class="text-neutral-500">(opcional)</span></label>
+          <div id="si-product-wrap">
+            <label class="block text-xs text-muted mb-1.5">Produto de venda vinculado</label>
             <select id="si-product" onchange="onStockProductLink()" class="${FIELD}">
-              <option value="">— Não vincular —</option>
+              ${item?.productId ? '' : '<option value="">Criar produto de venda automaticamente</option>'}
               ${productOpts}
             </select>
-            <p class="text-[11px] text-muted mt-1.5 leading-relaxed">Vinculado, cada venda lançada na aba Lançar desconta do estoque sozinha. Produtos são cadastrados em Config → Extras &amp; Produtos.</p>
+            <p class="text-[11px] text-muted mt-1.5 leading-relaxed">Itens do tipo Produto ficam disponíveis na aba Lançar e cada venda desconta do estoque sozinha. Informe o preço de venda para criar o produto.</p>
           </div>
 
           <div>
@@ -2728,6 +3004,12 @@
             </div>
           </div>
         </form>`);
+    }
+
+    function onStockTypeChange() {
+      const isProd = document.getElementById('si-type').value === 'produto';
+      document.getElementById('si-product-wrap').classList.toggle('hidden', !isProd);
+      document.getElementById('si-price-wrap').classList.toggle('hidden', !isProd);
     }
 
     function onStockProductLink() {
@@ -2760,6 +3042,24 @@
         note: document.getElementById('si-note').value.trim()
       };
 
+      const existing = id ? appState.stock.items.find(i => i.id === id) : null;
+      if (data.type === 'material') {
+        if (existing?.productId) { showToast('Item vinculado a um produto de venda precisa continuar como Produto.'); return; }
+        data.productId = null;
+        data.price = 0;
+      } else if (!data.productId) {
+        if (!(data.price > 0)) { showToast('Informe o preço de venda para o produto aparecer nas vendas (ou use o tipo Material).'); return; }
+        const prod = { id: uid('prod'), name, price: data.price };
+        appState.config.products.push(prod);
+        data.productId = prod.id;
+      } else {
+        const prod = appState.config.products.find(p => p.id === data.productId);
+        if (prod) {
+          prod.name = name;
+          if (data.price > 0) prod.price = data.price; else data.price = Number(prod.price) || 0;
+        }
+      }
+
       if (id) {
         const idx = appState.stock.items.findIndex(i => i.id === id);
         if (idx > -1) appState.stock.items[idx] = { ...appState.stock.items[idx], ...data };
@@ -2782,7 +3082,13 @@
       const item = appState.stock.items.find(i => i.id === id);
       if (!item) return;
       closeStockModal();
-      openConfirmModal('Excluir item', `Remover "${item.name}" e todo o histórico de movimentações dele?`, () => {
+      const linkedProd = item.productId ? appState.config.products.find(p => p.id === item.productId) : null;
+      openConfirmModal('Excluir item', `Remover "${item.name}" e todo o histórico de movimentações dele?${linkedProd ? ' O produto de venda vinculado também sai da aba Lançar (lançamentos antigos são mantidos).' : ''}`, () => {
+        if (linkedProd) {
+          appState.config.products = appState.config.products.filter(p => p.id !== linkedProd.id);
+          delete menuSelection.productQuantities[linkedProd.id];
+          appState.stock.deleted = [...new Set([...(appState.stock.deleted || []), 'stk_p_' + linkedProd.id])];
+        }
         appState.stock.items = appState.stock.items.filter(i => i.id !== id);
         appState.stock.movements = appState.stock.movements.filter(m => m.itemId !== id);
         appState.stock.deleted = [...new Set([...(appState.stock.deleted || []), id])];
@@ -2987,7 +3293,340 @@
     }
 
     // =========================================================================
-    // PÁGINA 5: CONFIGURAÇÕES (SUB-ABAS LIMPAS)
+    // CLIENTES: busca no lançamento, cadastro opcional e histórico
+    // =========================================================================
+    let selectedClientId = null;
+    let clientFilter = { q: '', sort: 'name' };
+    const digitsOnly = v => String(v ?? '').replace(/\D/g, '');
+    const findClient = id => appState.clients.items.find(c => c.id === id) || null;
+
+    // ----- no formulário de lançamento -----
+    function onClientSearch() {
+      const input = document.getElementById('client-search');
+      const box = document.getElementById('client-search-results');
+      const q = normName(input.value), qd = digitsOnly(input.value);
+      const all = appState.clients.items;
+      if (all.length === 0) {
+        box.innerHTML = `<p class="px-3.5 py-3 text-xs text-muted">Nenhum cliente cadastrado ainda. Digite o nome abaixo e marque "Registrar na lista de clientes".</p>`;
+        box.classList.remove('hidden');
+        return;
+      }
+      const list = all
+        .filter(c => !q || normName(c.name).includes(q) || (qd && digitsOnly(c.contact).includes(qd)))
+        .sort((a, b) => a.name.localeCompare(b.name, 'pt-BR'))
+        .slice(0, 8);
+      box.innerHTML = list.length === 0
+        ? `<p class="px-3.5 py-3 text-xs text-muted">Nenhum cliente encontrado. Digite o nome abaixo e marque "Registrar na lista de clientes".</p>`
+        : list.map(c => `
+            <button type="button" onclick="pickClient('${c.id}')" class="w-full text-left px-3.5 py-2.5 hover:bg-graphite border-b border-stroke/60 last:border-0 transition">
+              <span class="block text-xs font-medium text-silver">${esc(c.name)}</span>
+              <span class="block text-[11px] text-muted">${esc(c.contact || 'sem contato')}${c.note ? ' · ' + esc(c.note.slice(0, 40)) : ''}</span>
+            </button>`).join('');
+      box.classList.remove('hidden');
+    }
+
+    document.addEventListener('click', e => {
+      const box = document.getElementById('client-search-results');
+      if (box && !e.target.closest('#client-search') && !e.target.closest('#client-search-results')) box.classList.add('hidden');
+    });
+
+    function pickClient(id) {
+      const c = findClient(id);
+      if (!c) return;
+      selectedClientId = c.id;
+      document.getElementById('form-name').value = c.name;
+      document.getElementById('form-contact').value = c.contact || '';
+      document.getElementById('client-search').value = '';
+      document.getElementById('client-search-results').classList.add('hidden');
+      document.getElementById('client-selected-name').textContent = c.name;
+      document.getElementById('client-selected-meta').textContent = c.contact ? '· ' + c.contact : '';
+      const chip = document.getElementById('client-selected-chip');
+      chip.classList.remove('hidden');
+      chip.classList.add('flex');
+      const reg = document.getElementById('form-register-client');
+      reg.checked = true;
+      reg.disabled = true;
+      document.getElementById('form-register-label').textContent = 'Já registrado na lista de clientes';
+      const noteOn = !!c.note;
+      document.getElementById('form-client-note-toggle').checked = noteOn;
+      document.getElementById('form-client-note').value = c.note || '';
+      document.getElementById('form-client-note').classList.toggle('hidden', !noteOn);
+    }
+
+    function clearSelectedClient() {
+      selectedClientId = null;
+      const chip = document.getElementById('client-selected-chip');
+      chip.classList.add('hidden');
+      chip.classList.remove('flex');
+      const reg = document.getElementById('form-register-client');
+      reg.disabled = false;
+      reg.checked = false;
+      document.getElementById('form-register-label').textContent = 'Registrar na lista de clientes';
+      document.getElementById('form-client-note-toggle').checked = false;
+      document.getElementById('form-client-note').value = '';
+      document.getElementById('form-client-note').classList.add('hidden');
+    }
+
+    function clearClientForm() {
+      clearSelectedClient();
+      document.getElementById('client-search').value = '';
+      document.getElementById('client-search-results').classList.add('hidden');
+    }
+
+    function onFormNameInput() {
+      const c = selectedClientId ? findClient(selectedClientId) : null;
+      if (c && normName(document.getElementById('form-name').value) !== normName(c.name)) clearSelectedClient();
+    }
+
+    function onRegisterClientToggle() {
+      const on = document.getElementById('form-register-client').checked;
+      if (!on) {
+        document.getElementById('form-client-note-toggle').checked = false;
+        document.getElementById('form-client-note').classList.add('hidden');
+      }
+    }
+
+    function toggleClientNoteBox() {
+      const on = document.getElementById('form-client-note-toggle').checked;
+      document.getElementById('form-client-note').classList.toggle('hidden', !on);
+      if (on) {
+        document.getElementById('form-register-client').checked = true; // observação pertence ao cadastro
+        document.getElementById('form-client-note').focus();
+      }
+    }
+
+    // Chamado ao salvar o lançamento: cria/atualiza o cliente e devolve o id (ou null)
+    function resolveClientForSave(name, contactRaw) {
+      const register = document.getElementById('form-register-client').checked;
+      const noteOn = document.getElementById('form-client-note-toggle').checked;
+      const note = document.getElementById('form-client-note').value.trim();
+      const now = new Date().toISOString();
+      let client = selectedClientId ? findClient(selectedClientId) : null;
+
+      if (!client && register) {
+        const cn = normName(name), cd = digitsOnly(contactRaw);
+        client = appState.clients.items.find(c => normName(c.name) === cn && digitsOnly(c.contact) === cd);
+        if (!client) {
+          client = { id: uid('cli'), name, contact: contactRaw, note: '', createdAt: now, updatedAt: now };
+          appState.clients.items.push(client);
+          showToast(`Cliente "${name}" registrado.`);
+        }
+      }
+      if (client) {
+        if (!client.contact && contactRaw) client.contact = contactRaw;
+        if (noteOn) client.note = note;
+        client.updatedAt = now;
+        return client.id;
+      }
+      return null;
+    }
+
+    // ----- aba Clientes -----
+    function setClientFilter(key, val) {
+      clientFilter[key] = val;
+      renderClients();
+    }
+
+    function buildClientStats() {
+      const map = {};
+      appState.appointments.forEach(a => {
+        if (!a.clientId) return;
+        const st = map[a.clientId] || (map[a.clientId] = { list: [], total: 0 });
+        st.list.push(a);
+        st.total += Number(a.total) || 0;
+      });
+      Object.values(map).forEach(st => st.list.sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)));
+      return map;
+    }
+
+    function renderClients() {
+      const stats = buildClientStats();
+      const items = appState.clients.items;
+      const today = getTodayISO();
+      const monthKey = today.slice(0, 7);
+      const limit = new Date(today + 'T12:00:00');
+      limit.setDate(limit.getDate() - 30);
+      const limitISO = toISODate(limit);
+
+      let month = 0, away = 0;
+      items.forEach(c => {
+        const st = stats[c.id];
+        if (st && st.list.some(a => a.date.startsWith(monthKey))) month++;
+        if (st && st.list[0].date < limitISO) away++;
+      });
+      document.getElementById('clients-sum-total').textContent = String(items.length);
+      document.getElementById('clients-sum-month').textContent = String(month);
+      document.getElementById('clients-sum-away').textContent = String(away);
+
+      const q = normName(clientFilter.q), qd = digitsOnly(clientFilter.q);
+      const list = items
+        .filter(c => !q || normName(c.name).includes(q) || normName(c.note).includes(q) || (qd && digitsOnly(c.contact).includes(qd)))
+        .sort((a, b) => {
+          const sa = stats[a.id], sb = stats[b.id];
+          if (clientFilter.sort === 'recent') return (sb ? sb.list[0].date : '').localeCompare(sa ? sa.list[0].date : '') || a.name.localeCompare(b.name, 'pt-BR');
+          if (clientFilter.sort === 'visits') return (sb ? sb.list.length : 0) - (sa ? sa.list.length : 0) || a.name.localeCompare(b.name, 'pt-BR');
+          if (clientFilter.sort === 'spent') return (sb ? sb.total : 0) - (sa ? sa.total : 0) || a.name.localeCompare(b.name, 'pt-BR');
+          return a.name.localeCompare(b.name, 'pt-BR');
+        });
+
+      const el = document.getElementById('clients-list');
+      if (items.length === 0) {
+        el.innerHTML = `
+          <div class="lg:col-span-2 bg-charcoal border border-stroke rounded-2xl p-10 text-center space-y-3">
+            <p class="text-sm font-medium text-silver">Nenhum cliente cadastrado ainda.</p>
+            <p class="text-xs text-muted">Cadastre aqui ou marque "Registrar na lista de clientes" ao fazer um lançamento.</p>
+            <button type="button" onclick="openClientDetail()" class="px-4 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">+ Cadastrar primeiro cliente</button>
+          </div>`;
+        return;
+      }
+      if (list.length === 0) {
+        el.innerHTML = `<p class="lg:col-span-2 py-10 text-center text-xs text-muted">Nenhum cliente encontrado.</p>`;
+        return;
+      }
+      el.innerHTML = list.map(c => {
+        const st = stats[c.id];
+        const initials = c.name.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('');
+        const info = st
+          ? `${st.list.length} visita(s) · última em ${formatDateBR(st.list[0].date)} · ${formatCurrency(st.total)}`
+          : 'Sem lançamentos ainda';
+        return `
+          <div class="bg-charcoal border border-stroke rounded-2xl p-4 flex flex-col gap-3">
+            <div class="flex items-start gap-3">
+              <div class="w-10 h-10 shrink-0 rounded-full bg-graphite border border-stroke flex items-center justify-center text-xs font-semibold text-silver">${esc(initials)}</div>
+              <div class="min-w-0 flex-1">
+                <h3 class="text-sm font-semibold text-silver truncate">${esc(c.name)}</h3>
+                <p class="text-[11px] text-muted truncate">${esc(c.contact || 'sem contato')}</p>
+                <p class="text-[11px] text-muted mt-1">${info}</p>
+                ${c.note ? `<p class="text-[11px] text-silver/80 mt-1.5 bg-obsidian border border-stroke/70 rounded-lg px-2.5 py-1.5 line-clamp-2">${esc(c.note)}</p>` : ''}
+              </div>
+            </div>
+            <div class="flex gap-1.5">
+              <button type="button" onclick="startLaunchForClient('${c.id}')" class="flex-1 px-3 py-2 rounded-lg bg-imperial hover:bg-imperial-hover text-white text-[11px] font-semibold transition">+ Lançamento</button>
+              <button type="button" onclick="openClientDetail('${c.id}')" class="flex-1 px-3 py-2 rounded-lg bg-graphite hover:bg-stroke/70 border border-stroke text-silver text-[11px] font-medium transition">Histórico e edição</button>
+            </div>
+          </div>`;
+      }).join('');
+    }
+
+    function startLaunchForClient(id) {
+      closeStockModal();
+      resetMenuForm();
+      switchTab('tab-menu');
+      pickClient(id);
+    }
+
+    function openClientDetail(id = null) {
+      const c = id ? findClient(id) : null;
+      const hist = c ? appState.appointments.filter(a => a.clientId === c.id).sort((a, b) => (b.date + b.time).localeCompare(a.date + a.time)) : [];
+      const total = hist.reduce((acc, a) => acc + (Number(a.total) || 0), 0);
+      const legacy = c ? appState.appointments.filter(a => !a.clientId && normName(a.clientName) === normName(c.name)).length : 0;
+
+      const rows = hist.slice(0, 80).map(a => {
+        const parts = [];
+        if (a.categoryName && a.categoryName !== '-') parts.push(appServiceText(a));
+        if (a.extras?.length) parts.push('+ ' + a.extras.map(e => e.name).join(', '));
+        if (a.products?.length) parts.push(a.products.map(p => `${p.qty}x ${p.name}`).join(', '));
+        return `
+          <div class="py-2.5 flex items-start justify-between gap-3">
+            <div class="min-w-0">
+              <p class="text-xs font-medium text-silver"><span class="font-mono">${formatDateBR(a.date)} ${esc(a.time)}</span></p>
+              <p class="text-[11px] text-muted">${esc(parts.join(' · ') || 'Produtos')}</p>
+              <div class="mt-1 flex flex-wrap gap-1">${paymentBadges(a, 'text-[10px]')}</div>
+            </div>
+            <div class="text-right shrink-0">
+              <p class="text-xs font-semibold text-silver">${formatCurrency(a.total)}</p>
+              <button type="button" onclick="closeStockModal(); editAppointment('${a.id}')" class="text-[11px] text-muted hover:text-silver underline">Editar</button>
+            </div>
+          </div>`;
+      }).join('');
+
+      openStockModal(`
+        <form onsubmit="saveClient(event, ${c ? `'${c.id}'` : 'null'})" class="space-y-4">
+          <div>
+            <h3 class="text-base font-semibold text-silver">${c ? 'Cliente' : 'Novo cliente'}</h3>
+            ${c ? `<p class="text-xs text-muted mt-0.5">${hist.length} visita(s) · total ${formatCurrency(total)}</p>` : ''}
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Nome</label>
+            <input type="text" id="cl-name" required maxlength="80" value="${esc(c?.name || '')}" class="${FIELD}" />
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Contato <span class="text-neutral-500">(opcional)</span></label>
+            <input type="text" id="cl-contact" maxlength="40" value="${esc(c?.contact || '')}" placeholder="(00) 00000-0000" class="${FIELD}" />
+          </div>
+          <div>
+            <label class="block text-xs text-muted mb-1.5">Observação <span class="text-neutral-500">(opcional)</span></label>
+            <textarea id="cl-note" rows="3" maxlength="300" class="${FIELD}" placeholder="Preferências, alergias, detalhes importantes…">${esc(c?.note || '')}</textarea>
+          </div>
+
+          ${c ? `
+          <div>
+            <h4 class="text-xs font-semibold text-silver mb-1">Histórico de lançamentos</h4>
+            <div class="divide-y divide-stroke/70 max-h-64 overflow-y-auto pr-1">${rows || '<p class="py-5 text-center text-xs text-muted">Nenhum lançamento vinculado a este cliente.</p>'}</div>
+            ${hist.length > 80 ? '<p class="text-[11px] text-muted mt-1">Mostrando os 80 mais recentes.</p>' : ''}
+            ${legacy > 0 ? `<button type="button" onclick="linkLegacyAppointments('${c.id}')" class="mt-2 text-[11px] text-muted hover:text-silver underline">Vincular ${legacy} lançamento(s) antigo(s) com este nome</button>` : ''}
+          </div>` : ''}
+
+          <div class="flex items-center justify-between gap-3 pt-1">
+            ${c ? `<button type="button" onclick="deleteClient('${c.id}')" class="text-[11px] text-muted hover:text-imperial transition">Excluir cliente</button>` : '<span></span>'}
+            <div class="flex gap-2.5">
+              <button type="button" onclick="closeStockModal()" class="px-4 py-2 rounded-xl bg-graphite hover:bg-stroke/70 text-muted hover:text-silver text-xs font-medium transition">Fechar</button>
+              <button type="submit" class="px-5 py-2 rounded-xl bg-imperial hover:bg-imperial-hover text-white text-xs font-semibold transition">Salvar</button>
+            </div>
+          </div>
+        </form>`);
+    }
+
+    function saveClient(e, id) {
+      e.preventDefault();
+      const name = document.getElementById('cl-name').value.trim();
+      const contact = document.getElementById('cl-contact').value.trim();
+      const note = document.getElementById('cl-note').value.trim();
+      if (!name) return;
+      const dup = appState.clients.items.some(c => c.id !== id && normName(c.name) === normName(name) && digitsOnly(c.contact) === digitsOnly(contact));
+      if (dup) { showToast('Esse cliente já está cadastrado.'); return; }
+      const now = new Date().toISOString();
+      if (id) {
+        const c = findClient(id);
+        if (c) Object.assign(c, { name, contact, note, updatedAt: now });
+        showToast('Cliente atualizado.');
+      } else {
+        appState.clients.items.push({ id: uid('cli'), name, contact, note, createdAt: now, updatedAt: now });
+        showToast('Cliente cadastrado.');
+      }
+      saveState();
+      closeStockModal();
+      renderClients();
+    }
+
+    function deleteClient(id) {
+      const c = findClient(id);
+      if (!c) return;
+      closeStockModal();
+      openConfirmModal('Excluir cliente', `Remover "${c.name}" da lista? Os lançamentos continuam na agenda e no dashboard, só deixam de estar ligados ao cadastro.`, () => {
+        appState.clients.items = appState.clients.items.filter(x => x.id !== id);
+        appState.clients.deleted = [...new Set([...(appState.clients.deleted || []), id])];
+        appState.appointments.forEach(a => { if (a.clientId === id) a.clientId = null; });
+        saveState();
+        renderClients();
+        showToast('Cliente excluído.');
+      });
+    }
+
+    function linkLegacyAppointments(id) {
+      const c = findClient(id);
+      if (!c) return;
+      let n = 0;
+      appState.appointments.forEach(a => {
+        if (!a.clientId && normName(a.clientName) === normName(c.name)) { a.clientId = c.id; n++; }
+      });
+      saveState();
+      showToast(`${n} lançamento(s) vinculado(s).`);
+      openClientDetail(id);
+    }
+
+    // =========================================================================
+    // PÁGINA 6: CONFIGURAÇÕES (SUB-ABAS LIMPAS)
     // =========================================================================
     function renderConfig() {
       switchConfigSubTab(activeConfigSubTab);
@@ -3180,7 +3819,7 @@
       priceInput.value = '';
       saveState();
       renderConfig();
-      showToast(`Produto "${name}" adicionado.`);
+      showToast(`Produto "${name}" adicionado e vinculado ao estoque.`);
     }
 
     function removeProduct(id) {
@@ -3304,7 +3943,7 @@
         'Isso apagará todos os serviços, produtos, horários e lançamentos cadastrados. Deseja continuar?',
         () => {
           appState = normalizeState(structuredClone(defaultState));
-          menuSelection = { categoryId: null, variationId: null, extraIds: [], productQuantities: {}, paymentMethod: null };
+          menuSelection = { categoryId: null, variationId: null, extraIds: [], productQuantities: {}, paymentMethod: null, payments: [], split: false };
           saveState();
           renderConfig();
           showToast('Sistema zerado.');
@@ -3414,6 +4053,14 @@
       const mvMap = new Map();
       [...(remote.stock?.movements || []), ...(local.stock?.movements || [])].forEach(m => mvMap.set(m.id, m));
 
+      // Clientes: por id (vale o editado por último), exclusões respeitadas
+      const cDeleted = new Set([...(local.clients?.deleted || []), ...(remote.clients?.deleted || [])]);
+      const cMap = new Map();
+      [...(remote.clients?.items || []), ...(local.clients?.items || [])].forEach(c => {
+        const prev = cMap.get(c.id);
+        if (!prev || String(c.updatedAt || '') >= String(prev.updatedAt || '')) cMap.set(c.id, c);
+      });
+
       return normalizeState({
         config: { ...structuredClone(newer.config), timeSlots: slots },
         appointments: [...byId.values()],
@@ -3421,6 +4068,10 @@
           items: [...itemMap.values()].filter(i => !deleted.has(i.id)),
           movements: [...mvMap.values()].filter(m => !deleted.has(m.itemId)),
           deleted: [...deleted]
+        },
+        clients: {
+          items: [...cMap.values()].filter(c => !cDeleted.has(c.id)),
+          deleted: [...cDeleted]
         },
         meta: { updatedAt: new Date().toISOString() }
       });
